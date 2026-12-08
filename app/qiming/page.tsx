@@ -5,7 +5,6 @@ import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import NameCard from '@/components/qiming/NameCard';
 import MethodNotes from '@/components/qiming/MethodNotes';
 import NamingOptions, { DEFAULT_OPTIONS, type NamingOptions as Options } from '@/components/qiming/NamingOptions';
-import { useTheme } from '@/components/ThemeProvider';
 import SettingsPanel from '@/components/SettingsPanel';
 import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history';
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
@@ -34,6 +33,7 @@ const isFormReady = (f: BirthFormState | null): boolean =>
 const card = (extra?: CSSProperties): CSSProperties => ({
   background: 'var(--bg-card)', border: '1px solid var(--bdr)', borderRadius: 'var(--r-lg)', padding: 20, ...extra,
 });
+/** 次按钮：与 globals.css 的 .btn-secondary 保持一致 */
 const secondaryButton: CSSProperties = {
   padding: '10px 22px', borderRadius: 'var(--r-pill)', border: '1px solid var(--ac-bdr)',
   background: 'transparent', color: 'var(--ac)', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap',
@@ -60,7 +60,6 @@ function SectionTitle({ children, right }: { children: ReactNode; right?: ReactN
 
 export default function QimingPage() {
   const router = useRouter();
-  const { theme } = useTheme();
   const history = useNamingHistory();
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -222,20 +221,14 @@ export default function QimingPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-0)' }}>
-      <header style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: theme === 'dark' ? 'rgba(2,8,16,0.88)' : 'rgba(250,245,235,0.92)',
-        backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--bdr)',
-        display: 'flex', alignItems: 'center', padding: '0 24px', height: 52, gap: 16,
-      }}>
-        <button onClick={() => router.push('/')} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--tx-3)', background: 'none', border: 'none', cursor: 'pointer' }}>
+      <header className="page-topbar">
+        <button className="page-topbar-back" onClick={() => router.push('/')}>
           <span style={{ fontSize: 16 }}>‹</span><span>返回</span>
         </button>
         <div style={{ width: 1, height: 20, background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: 12, color: 'var(--ac)', letterSpacing: '0.2em' }}>宝宝起名</span>
+        <span className="page-topbar-title">宝宝起名</span>
         <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 11, color: 'var(--tx-3)' }}>录父母信息 · 得候选好名</span>
+        <span className="page-topbar-hint">录父母信息 · 得候选好名</span>
         <SettingsPanel />
       </header>
 
@@ -275,17 +268,7 @@ export default function QimingPage() {
         {/* 操作 */}
         <div style={{ textAlign: 'center', margin: '8px 0 36px' }}>
           {formError && <div style={{ fontSize: 12, color: '#c0392b', marginBottom: 12 }}>{formError}</div>}
-          <button
-            type="button"
-            onClick={() => runNaming('first')}
-            disabled={loading}
-            style={{
-              padding: '14px 40px', borderRadius: 'var(--r-pill)', border: 'none',
-              background: 'linear-gradient(135deg, #9a6210, #c88020)', color: '#fff8e8', fontSize: 14, fontWeight: 600,
-              letterSpacing: '0.15em', boxShadow: '0 4px 16px rgba(140,100,20,0.25)',
-              cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.6 : 1,
-            }}
-          >
+          <button type="button" className="btn-primary" onClick={() => runNaming('first')} disabled={loading}>
             {loading ? '正在推演…' : '开始起名'}
           </button>
           <div style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 10 }}>

@@ -268,6 +268,49 @@ body {
 }
 .btn-ghost:hover { background: var(--bg-2); }
 
+/* ─── 站点统一按钮（排盘 / 合盘 / 起名 / 邀请页共用）───
+   主按钮：墨金渐变，一页只放一个；次按钮：描边；图标按钮不带文字 */
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px 40px;
+  border: none; border-radius: var(--r-pill);
+  background: linear-gradient(135deg, #9a6210, #c88020);
+  color: #fff8e8; font-size: 14px; font-weight: 600; letter-spacing: 0.15em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(140,100,20,0.25);
+  transition: transform 0.15s, opacity 0.15s;
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-primary:active:not(:disabled) { transform: scale(0.98); }
+.btn-primary:disabled { cursor: not-allowed; opacity: 0.6; }
+
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 22px;
+  border: 1px solid var(--ac-bdr); border-radius: var(--r-pill);
+  background: transparent; color: var(--ac);
+  font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--ac); }
+.btn-secondary:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* 页面顶栏：返回 + 标题 + 右侧动作，三个子页共用 */
+.page-topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(250,245,235,0.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--bdr);
+  display: flex; align-items: center; padding: 0 24px; height: 52px; gap: 16px;
+}
+[data-theme="dark"] .page-topbar { background: rgba(2,8,16,0.88); }
+.page-topbar-back {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 13px; color: var(--tx-3); background: none; border: none; cursor: pointer;
+}
+.page-topbar-title { font-size: 12px; color: var(--ac); letter-spacing: 0.2em; }
+.page-topbar-hint { font-size: 11px; color: var(--tx-3); }
+
 /* Tab 容器 */
 .tab-container {
   display: inline-flex;

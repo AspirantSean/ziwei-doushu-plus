@@ -58,12 +58,9 @@ function Form() {
         {error && <div role="alert" style={{ fontSize: 12, color: '#c8463c', marginTop: 8 }}>{error}</div>}
         <button
           type="submit"
+          className="btn-primary"
           disabled={!code.trim() || checking}
-          style={{
-            width: '100%', marginTop: 14, padding: '11px 0', borderRadius: 999, border: 'none', cursor: 'pointer',
-            background: 'linear-gradient(135deg, #9a6210, #c88020)', color: '#fff8e8', fontSize: 14, fontWeight: 600, letterSpacing: '0.15em',
-            opacity: !code.trim() || checking ? 0.5 : 1,
-          }}
+          style={{ width: '100%', marginTop: 14, padding: '11px 0' }}
         >
           {checking ? '验证中…' : '进入'}
         </button>

@@ -132,10 +132,11 @@ export default function HemingPage() {
     }
   }, [formA, formB, generateChart]);
 
+  /** 卡片：与起名页的 card() 同一套令牌 */
   const cardStyle = {
-    background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.9)',
-    border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(200,160,60,0.2)'}`,
-    borderRadius: '16px',
+    background: 'var(--bg-card)',
+    border: '1px solid var(--bdr)',
+    borderRadius: 'var(--r-lg)',
     padding: '24px',
   };
   /** 带着双方出生信息去起名页；信息没填齐时不可点。分析前后都显示 */
@@ -174,27 +175,15 @@ export default function HemingPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-0)' }}>
       {/* 顶栏 */}
-      <header style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: isDark ? 'rgba(2,8,16,0.88)' : 'rgba(250,245,235,0.92)',
-        backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--bdr)',
-        display: 'flex', alignItems: 'center', padding: '0 24px', height: '52px', gap: '16px',
-      }}>
-        <button
-          onClick={() => router.push('/')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px',
-            color: 'var(--tx-3)', background: 'none', border: 'none', cursor: 'pointer',
-          }}
-        >
+      <header className="page-topbar">
+        <button className="page-topbar-back" onClick={() => router.push('/')}>
           <span style={{ fontSize: '16px' }}>‹</span>
           <span>返回</span>
         </button>
         <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.2em' }}>合盘分析</span>
+        <span className="page-topbar-title">合盘分析</span>
         <div style={{ flex: 1 }} />
-        <span style={{ fontSize: '11px', color: 'var(--tx-3)' }}>感情 · 合伙 · 亲子 · 朋友</span>
+        <span className="page-topbar-hint">感情 · 合伙 · 亲子 · 朋友</span>
         <SettingsPanel />
       </header>
 
@@ -258,20 +247,8 @@ export default function HemingPage() {
                 填好双方出生信息后，点击下方按钮<br />
                 AI 将基于倪海厦体系深度分析两人缘分匹配度
               </div>
-              <button
-                onClick={() => runAnalysis()}
-                style={{
-                  padding: '14px 40px', borderRadius: 'var(--r-pill)', border: 'none',
-                  background: 'linear-gradient(135deg, #9a6210, #c88020)',
-                  color: '#fff8e8', fontSize: '14px', fontWeight: 600,
-                  letterSpacing: '0.15em', cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(140,100,20,0.25)',
-                  transition: 'transform 0.15s',
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
-              >
-                开始合盘分析
+              <button type="button" className="btn-primary" onClick={() => runAnalysis()} disabled={analyzing}>
+                {analyzing ? '分析中…' : '开始合盘分析'}
               </button>
               <div style={{ marginTop: '16px' }}>{namingButton}</div>
 

@@ -95,7 +95,8 @@ function loadPage(file: string, stubs: Record<string, unknown>, hooks: Record<st
   assert.match(html, /还不知道/, '性别默认「还不知道」');
   assert.match(html, /双名/, '默认双名');
   assert.match(html, /按传统五格数理筛选/, '五格开关默认关闭但可见');
-  assert.match(html, /rgba\(2,8,16,0\.88\)/, '深色主题下顶栏用深色背景');
+  // 顶栏颜色由 globals.css 的 .page-topbar / [data-theme=dark] .page-topbar 负责，组件只负责类名
+  assert.match(html, /class="page-topbar"/, '顶栏用统一的 .page-topbar 类');
   console.log('Qiming page renders the form section once mounted');
 }
 
