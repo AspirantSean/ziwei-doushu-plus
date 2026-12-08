@@ -1,5 +1,5 @@
 'use client';
-import { useState, type CSSProperties } from 'react';
+import { useState, useRef, useEffect, type CSSProperties } from 'react';
 import type { NameCandidate, NameTag } from '@/lib/qiming/types';
 
 const TAG_LABEL: Record<NameTag, string> = { boy: '男孩名', girl: '女孩名', neutral: '男女通用' };
@@ -12,6 +12,8 @@ interface Props {
   candidate: NameCandidate;
   favorite: boolean;
   onToggleFavorite: () => void;
+  /** 请求解读分析；返回后卡片内展开并流式显示 */
+  onExplain?: (candidate: NameCandidate, callbacks: { onDelta: (text: string) => void; onDone: () => void; onError: (msg: string) => void }) => void;
 }
 
 const pct = (n: number | null) => (n === null ? '—' : n >= 85 ? '优' : n >= 65 ? '良' : n >= 45 ? '中' : '弱');
@@ -25,13 +27,61 @@ function Pill({ text, tone, bg }: { text: string; tone?: string; bg?: string }) 
   return <span style={pillStyle(tone, bg)}>{text}</span>;
 }
 
-export default function NameCard({ candidate: c, favorite, onToggleFavorite }: Props) {
+/** 与 InsightPanel 的 AiContent 一致：只认整行 **【标题】** 与行内 **加粗** */
+function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {text.split('\n').map((line, i) => {
+        const section = line.match(/^\*\*【(.+?)】\*\*$/);
+        if (section) {
+          return (
+            <div key={i} style={{ paddingTop: i === 0 ? 0 : 12, paddingBottom: 4 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>【{section[1]}】</span>
+            </div>
+          );
+        }
+        if (line.trim() === '') return <div key={i} style={{ height: 4 }} />;
+        const parts = line.split(/\*\*(.+?)\*\*/);
+        return (
+          <div key={i} style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--tx-2)' }}>
+            {parts.map((part, j) => j % 2 === 0 ? part : <strong key={j} style={{ fontWeight: 500, color: 'var(--tx-0)' }}>{part}</strong>)}
+          </div>
+        );
+      })}
+      {streaming && (
+        <span style={{ display: 'inline-block', width: 7, height: 13, background: 'var(--ac)', opacity: 0.6, borderRadius: 2, animation: 'pulse 1s ease-in-out infinite', verticalAlign: 'middle', marginLeft: 2 }} />
+      )}
+    </div>
+  );
+}
+
+export default function NameCard({ candidate: c, favorite, onToggleFavorite, onExplain }: Props) {
   const [open, setOpen] = useState(false);
+  // 解读状态：undefined 未请求；'loading' 请求中；'done' 完成；'error' 出错
+  const [explain, setExplain] = useState<{ status: 'loading' | 'done' | 'error'; text: string; error?: string }>();
+  const explainRef = useRef<HTMLDivElement>(null);
+
   const copy = async () => {
     const lines = [`${c.fullName}（${c.pinyin}）`, c.meaning];
     if (c.source) lines.push(`出处：${c.source.collection}·${c.source.title}${c.source.author ? `·${c.source.author}` : ''}「${c.source.text}」`);
     try { await navigator.clipboard.writeText(lines.join('\n')); } catch { /* 剪贴板不可用时忽略 */ }
   };
+
+  const startExplain = () => {
+    if (!onExplain || explain?.status === 'loading') return;
+    setOpen(false);
+    setExplain({ status: 'loading', text: '' });
+    onExplain(c, {
+      onDelta: text => setExplain(prev => (prev ? { ...prev, text: prev.text + text } : prev)),
+      onDone: () => setExplain(prev => (prev ? { ...prev, status: 'done' } : prev)),
+      onError: msg => setExplain({ status: 'error', text: '', error: msg }),
+    });
+  };
+
+  // 解读区出现时滚到可见
+  useEffect(() => {
+    if (explain && explain.status === 'loading') explainRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [explain?.status]);
 
   return (
     <div style={{
@@ -50,6 +100,20 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite }: P
             {favorite ? '★' : '☆'}
           </button>
           <button type="button" onClick={copy} style={{ ...pillStyle('var(--ac)', 'var(--ac-bg)'), cursor: 'pointer', border: 'none' }}>复制</button>
+          {onExplain && (
+            <button
+              type="button"
+              onClick={startExplain}
+              disabled={explain?.status === 'loading'}
+              style={{
+                ...pillStyle(explain ? 'var(--ac)' : 'var(--tx-0)', explain ? 'var(--ac-bg)' : 'var(--bg-2)'),
+                cursor: explain?.status === 'loading' ? 'not-allowed' : 'pointer', border: 'none',
+                opacity: explain?.status === 'loading' ? 0.6 : 1,
+              }}
+            >
+              {explain?.status === 'loading' ? '解读中…' : explain?.status === 'done' ? '重新解读' : '解读分析'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -83,11 +147,28 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite }: P
         </div>
       )}
 
-      <button type="button" onClick={() => setOpen(o => !o)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, color: 'var(--ac)' }}>
-        {open ? '收起逐字说明 ▴' : '逐字说明 ▾'}
-      </button>
+      {/* 解读分析区 */}
+      {explain && (
+        <div ref={explainRef} style={{ borderTop: '1px solid var(--bdr)', paddingTop: 14, marginTop: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span style={{ fontSize: 11, letterSpacing: '0.2em', color: 'var(--tx-3)' }}>解读分析</span>
+            <button type="button" onClick={() => setExplain(undefined)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, color: 'var(--tx-3)' }}>收起</button>
+          </div>
+          {explain.status === 'error' ? (
+            <div style={{ fontSize: 12, color: '#c0392b', lineHeight: 1.7 }}>{explain.error}</div>
+          ) : (
+            <AiContent text={explain.text} streaming={explain.status === 'loading'} />
+          )}
+        </div>
+      )}
 
-      {open && (
+      {!explain && (
+        <button type="button" onClick={() => setOpen(o => !o)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, color: 'var(--ac)' }}>
+          {open ? '收起逐字说明 ▴' : '逐字说明 ▾'}
+        </button>
+      )}
+
+      {open && !explain && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--bdr)', paddingTop: 12 }}>
           {c.chars.map(ch => (
             <div key={ch.char} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12 }}>

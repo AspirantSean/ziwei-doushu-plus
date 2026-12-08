@@ -8,7 +8,7 @@ import NamingOptions, { DEFAULT_OPTIONS, type NamingOptions as Options } from '@
 import { useTheme } from '@/components/ThemeProvider';
 import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history';
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
-import type { NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
+import type { NameCandidate, NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
 
 /**
  * 宝宝起名页。
@@ -147,6 +147,58 @@ export default function QimingPage() {
     }
   }, [buildRequest, save]);
 
+  /**
+   * 解读一个名字：POST /api/qiming/explain（流式），逐段回调。
+   * 解析按行缓冲，一个网络 chunk 里的半行留到下一个 chunk 再解析。
+   */
+  const explainName = useCallback(async (
+    request: NamingRequest,
+    cand: NameCandidate,
+    cb: { onDelta: (t: string) => void; onDone: () => void; onError: (m: string) => void },
+  ) => {
+    try {
+      const res = await fetch('/api/qiming/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request, name: cand.name, meaning: cand.meaning, tag: cand.tag }),
+      });
+      const data0 = res.headers.get('content-type') ?? '';
+      if (!res.ok || !res.body || !data0.includes('text/event-stream')) {
+        const err = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(err?.error || `请求失败（HTTP ${res.status}）`);
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = '';
+      let sawErrorMarker = false;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split('\n');
+        pending = lines.pop() ?? '';
+        for (const rawLine of lines) {
+          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+          if (!line.startsWith('data: ')) continue;
+          const data = line.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const text = JSON.parse(data).delta?.text ?? '';
+            // 服务端把业务错误（未配置密钥、余额不足等）也走流返回，首段带这个标题：
+            // 不显示这段文字，直接按出错处理
+            if (text.includes('【暂不可用】')) { sawErrorMarker = true; continue; }
+            if (sawErrorMarker) continue;
+            if (text) cb.onDelta(text);
+          } catch { /* 半行，忽略 */ }
+        }
+      }
+      if (sawErrorMarker) cb.onError('解读暂不可用：服务端未配置密钥或 DeepSeek 暂时不可用');
+      else cb.onDone();
+    } catch (e) {
+      cb.onError(e instanceof Error ? e.message : '解读失败，请稍后重试');
+    }
+  }, []);
+
   const copyAll = async () => {
     if (!result) return;
     const lines = result.candidates.map(c =>
@@ -172,6 +224,8 @@ export default function QimingPage() {
   };
 
   const favorites = history.entries.find(e => e.id === currentId)?.favorites ?? [];
+  /** 当前结果对应的起名请求（解读接口要用它重算上下文） */
+  const currentRequest = history.entries.find(e => e.id === currentId)?.request;
   // 性别未知时结果带 boy / girl / neutral 标签，分组展示；否则一列到底
   const grouped = !!result && result.candidates.some(c => c.tag !== 'neutral') && result.candidates.some(c => c.tag === 'neutral');
   const groups = result && grouped
@@ -325,6 +379,7 @@ export default function QimingPage() {
                         candidate={c}
                         favorite={favorites.includes(c.fullName)}
                         onToggleFavorite={() => currentId && history.toggleFavorite(currentId, c.fullName)}
+                        onExplain={currentRequest ? (cand, cb) => explainName(currentRequest, cand, cb) : undefined}
                       />
                     ))}
                   </div>
