@@ -44,7 +44,7 @@ function loadPage(file: string, stubs: Record<string, unknown>, hooks: Record<st
     '@/components/qiming/MethodNotes': { default: MethodNotes },
     '@/components/qiming/NamingOptions': { default: NamingOptions, DEFAULT_OPTIONS },
     '@/components/ThemeProvider': { useTheme: () => ({ theme: 'light' }) },
-    '@/lib/qiming/history': { useNamingHistory: () => ({ entries: [], save: () => '', toggleFavorite: noop, remove: noop, clear: noop }) },
+    '@/lib/qiming/history': { useNamingHistory: () => ({ entries: [], favorites: [], favoriteNames: [], save: () => '', toggleFavorite: noop, saveExplain: noop, remove: noop, clear: noop }) },
     '@/lib/qiming/share': { namingRequestToParams, paramsToNamingRequest },
   }, {
     // 服务端渲染时：mounted=false，表单与条件区都不渲染
@@ -75,7 +75,7 @@ function loadPage(file: string, stubs: Record<string, unknown>, hooks: Record<st
     '@/components/qiming/MethodNotes': { default: MethodNotes },
     '@/components/qiming/NamingOptions': { default: NamingOptions, DEFAULT_OPTIONS },
     '@/components/ThemeProvider': { useTheme: () => ({ theme: 'dark' }) },
-    '@/lib/qiming/history': { useNamingHistory: () => ({ entries: [], save: () => '', toggleFavorite: noop, remove: noop, clear: noop }) },
+    '@/lib/qiming/history': { useNamingHistory: () => ({ entries: [], favorites: [], favoriteNames: [], save: () => '', toggleFavorite: noop, saveExplain: noop, remove: noop, clear: noop }) },
     '@/lib/qiming/share': { namingRequestToParams, paramsToNamingRequest },
   }, {
     useState: (initial: unknown) => {

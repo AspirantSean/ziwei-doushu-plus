@@ -3,6 +3,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import { formToBirthInfo, formToSearchParams } from '@/lib/ziwei/share';
+import { postStream } from '@/lib/ai/stream-client';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
@@ -66,6 +67,7 @@ export default function HemingPage() {
   const [analysisError, setAnalysisError] = useState(false);
   // 开源版不含 /api/heming：接口 404 时单独说明，而不是让用户反复重试
   const [apiMissing, setApiMissing] = useState(false);
+  const [analysisReason, setAnalysisReason] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const analysisRef = useRef<HTMLDivElement>(null);
 
@@ -108,36 +110,17 @@ export default function HemingPage() {
       setChartA(cA);
       setChartB(cB);
 
-      const res = await fetch('/api/heming', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chartA: cA, chartB: cB, question: q ?? undefined }),
+      let failed: string | null = null;
+      await postStream('/api/heming', { chartA: cA, chartB: cB, question: q ?? undefined }, {
+        onDelta: () => {},
+        onDone: full => setAnalysis(full),
+        onError: msg => { failed = msg; },
       });
-      if (res.status === 404) { setApiMissing(true); throw new Error('api-missing'); }
-      if (!res.ok || !res.body) throw new Error();
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      let pendingLine = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pendingLine += decoder.decode(value, { stream: true });
-        const lines = pendingLine.split('\n');
-        pendingLine = lines.pop() ?? '';
-        for (const rawLine of lines) {
-          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') break;
-          try {
-            const delta = JSON.parse(data).delta?.text ?? '';
-            text += delta;
-            setAnalysis(text);
-          } catch { /* skip */ }
-        }
+      if (failed !== null) {
+        setApiMissing(failed === '服务端接口不存在');
+        setAnalysisError(true);
+        setAnalysisReason(failed);
+        return;
       }
       // scroll to analysis
       setTimeout(() => analysisRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
@@ -154,6 +137,33 @@ export default function HemingPage() {
     borderRadius: '16px',
     padding: '24px',
   };
+  /** 带着双方出生信息去起名页；信息没填齐时不可点。分析前后都显示 */
+  const namingButton = (
+    <button
+      onClick={() => {
+        const a = formA, b = formB;
+        if (!a || !b || !isFormReady(a) || !isFormReady(b)) return;
+        const p = new URLSearchParams();
+        for (const [prefix, form] of [['f', a], ['m', b]] as const) {
+          for (const [k, v] of formToSearchParams(form).entries()) p.set(prefix + k, v);
+        }
+        router.push(`/qiming?${p.toString()}`);
+      }}
+      disabled={!isFormReady(formA) || !isFormReady(formB)}
+      style={{
+        fontSize: '13px', padding: '10px 24px',
+        borderRadius: 'var(--r-pill)',
+        border: '1px solid var(--ac-bdr)', background: 'transparent',
+        color: isFormReady(formA) && isFormReady(formB) ? 'var(--ac)' : 'var(--tx-3)',
+        cursor: isFormReady(formA) && isFormReady(formB) ? 'pointer' : 'not-allowed',
+        opacity: isFormReady(formA) && isFormReady(formB) ? 1 : 0.6,
+        transition: 'border-color 0.15s',
+      }}
+    >
+      给宝宝起名 →
+    </button>
+  );
+
 
   const labelStyle = {
     fontSize: '10px', letterSpacing: '0.4em', color: 'var(--ac)', opacity: 0.7,
@@ -261,32 +271,8 @@ export default function HemingPage() {
               >
                 开始合盘分析
               </button>
-              {/* 带着双方出生信息去起名页；信息没填齐时不可点 */}
-              <div style={{ marginTop: '16px' }}>
-                <button
-                  onClick={() => {
-                    const a = formA, b = formB;
-                    if (!a || !b || !isFormReady(a) || !isFormReady(b)) return;
-                    const p = new URLSearchParams();
-                    for (const [prefix, form] of [['f', a], ['m', b]] as const) {
-                      for (const [k, v] of formToSearchParams(form).entries()) p.set(prefix + k, v);
-                    }
-                    router.push(`/qiming?${p.toString()}`);
-                  }}
-                  disabled={!isFormReady(formA) || !isFormReady(formB)}
-                  style={{
-                    fontSize: '13px', padding: '10px 24px',
-                    borderRadius: 'var(--r-pill)',
-                    border: '1px solid var(--ac-bdr)', background: 'transparent',
-                    color: isFormReady(formA) && isFormReady(formB) ? 'var(--ac)' : 'var(--tx-3)',
-                    cursor: isFormReady(formA) && isFormReady(formB) ? 'pointer' : 'not-allowed',
-                    opacity: isFormReady(formA) && isFormReady(formB) ? 1 : 0.6,
-                    transition: 'border-color 0.15s',
-                  }}
-                >
-                  给宝宝起名 →
-                </button>
-              </div>
+              <div style={{ marginTop: '16px' }}>{namingButton}</div>
+
               {formError && (
                 <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>
                   {formError}
@@ -309,13 +295,27 @@ export default function HemingPage() {
           {analysis && <AiContent text={analysis} streaming={analyzing} />}
 
           {analysisError && (
-            <div style={{ padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--bdr)', background: 'var(--bg-card)', fontSize: '13px', color: 'var(--tx-2)', marginTop: '12px' }}>
-              {apiMissing
-                ? '开源版不含合盘 AI 分析接口（/api/heming），需要你自己实现后才能用。两人的命盘可以分别到「排盘」页（/chart）查看。'
-                : '分析暂时不可用，请重试。'}
+            <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', borderRadius: '10px', border: '1px solid rgba(200,70,60,0.45)', background: 'rgba(200,70,60,0.08)', marginTop: '12px' }}>
+              <span style={{ color: '#c8463c', fontSize: 16, lineHeight: 1.3 }}>!</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 500, color: '#c8463c', marginBottom: 4 }}>分析暂不可用</div>
+                <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--tx-2)' }}>
+                  {apiMissing
+                    ? '服务端接口不存在，请联系站点管理员。'
+                    : analysisReason || '请稍后重试。'}
+                </div>
+                {!apiMissing && (
+                  <button type="button" onClick={() => runAnalysis()} disabled={analyzing} style={{ marginTop: 10, fontSize: 12, padding: '6px 14px', borderRadius: 'var(--r-pill)', border: '1px solid rgba(200,70,60,0.5)', background: 'transparent', color: '#c8463c', cursor: 'pointer', opacity: analyzing ? 0.5 : 1 }}>
+                    重试
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
+
+        {/* 分析后仍可带双方信息去起名 */}
+        {analysis && <div style={{ marginTop: '16px' }}>{namingButton}</div>}
 
         {/* ═══ 针对合盘的追问聊天框（仅分析完成后显示）═══════════ */}
         {analysis && (

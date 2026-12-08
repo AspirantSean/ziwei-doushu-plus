@@ -3,13 +3,34 @@
  * 开源版没有后端存储，按约定不引入数据库。
  */
 import { useCallback, useEffect, useState } from 'react';
-import type { NamingRequest, NamingResult } from './types';
-import type { NamingHistoryEntry } from './types';
+import type { NameCandidate, NamingHistoryEntry, NamingRequest, NamingResult } from './types';
 
 export type { NamingHistoryEntry };
 
 const STORAGE_KEY = 'ziwei_qiming_history';
+const FAV_KEY = 'ziwei_qiming_favorites';
 const MAX_ENTRIES = 10;
+const MAX_FAVORITES = 60;
+
+/**
+ * 收藏的一个名字。收藏是全局的，不跟着某次起名的批次走——换一批、换条件后仍然在。
+ * 存的是完整候选数据，所以收藏区能直接显示卡片，不依赖那条历史记录还在。
+ */
+export interface FavoriteName {
+  fullName: string;
+  candidate: NameCandidate;
+  /** 收藏时的起名请求，解读时要用 */
+  request: NamingRequest;
+  savedAt: number;
+}
+
+function readFavorites(): FavoriteName[] {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
 
 function readAll(): NamingHistoryEntry[] {
   try {
@@ -23,14 +44,21 @@ function readAll(): NamingHistoryEntry[] {
 
 export function useNamingHistory() {
   const [entries, setEntries] = useState<NamingHistoryEntry[]>([]);
+  const [favorites, setFavorites] = useState<FavoriteName[]>([]);
 
   useEffect(() => {
     setEntries(readAll());
+    setFavorites(readFavorites());
   }, []);
 
   const persist = useCallback((next: NamingHistoryEntry[]) => {
     setEntries(next);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* 存不下就算了 */ }
+  }, []);
+
+  const persistFav = useCallback((next: FavoriteName[]) => {
+    setFavorites(next);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch { /* 存不下就算了 */ }
   }, []);
 
   const save = useCallback((request: NamingRequest, result: NamingResult): string => {
@@ -39,16 +67,17 @@ export function useNamingHistory() {
     return id;
   }, [persist]);
 
-  const toggleFavorite = useCallback((id: string, fullName: string) => {
-    const next = readAll().map(e => {
-      if (e.id !== id) return e;
-      const favorites = e.favorites.includes(fullName)
-        ? e.favorites.filter(f => f !== fullName)
-        : [...e.favorites, fullName];
-      return { ...e, favorites };
-    });
-    persist(next);
-  }, [persist]);
+  /** 收藏 / 取消收藏一个名字。全局的，跨批次保留 */
+  const toggleFavorite = useCallback((candidate: NameCandidate, request: NamingRequest) => {
+    const all = readFavorites();
+    const exists = all.some(f => f.fullName === candidate.fullName);
+    persistFav(exists
+      ? all.filter(f => f.fullName !== candidate.fullName)
+      : [{ fullName: candidate.fullName, candidate, request, savedAt: Date.now() }, ...all].slice(0, MAX_FAVORITES));
+  }, [persistFav]);
+
+  /** 已收藏的全名，供卡片判断星标状态 */
+  const favoriteNames = favorites.map(f => f.fullName);
 
   const remove = useCallback((id: string) => {
     persist(readAll().filter(e => e.id !== id));
@@ -61,5 +90,5 @@ export function useNamingHistory() {
 
   const clear = useCallback(() => persist([]), [persist]);
 
-  return { entries, save, toggleFavorite, remove, saveExplain, clear };
+  return { entries, save, toggleFavorite, favoriteNames, favorites, remove, saveExplain, clear };
 }

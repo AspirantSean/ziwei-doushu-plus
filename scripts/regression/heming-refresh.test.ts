@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { postStream } from '../../lib/ai/stream-client';
 import { formToBirthInfo } from '../../lib/ziwei/share';
 import type { BirthInfo } from '../../lib/ziwei/types';
 
@@ -12,7 +13,7 @@ assert.ok(start >= 0 && end > start);
 const body = `export function makeRun(ctx) {
   const {chartA,chartB,formA,formB,generateChart,formToBirthInfo,setFormError,
     setAnalyzing,setAnalysis,setAnalysisError,setChartA,setChartB,fetch,
-    setApiMissing,analysisRef} = ctx;
+    setApiMissing,analysisRef,setAnalysisReason,postStream} = ctx;
   const useCallback = (fn) => fn;
   ${source.slice(start, end)}
   return runAnalysis;
@@ -34,12 +35,14 @@ const context = () => ({
   setChartA: (value: unknown) => { chartA = value; },
   setChartB: (value: unknown) => { chartB = value; },
   setFormError: noop, setAnalyzing: noop, setAnalysis: noop, setAnalysisError: noop,
-  setApiMissing: noop, analysisRef: { current: null },
-  fetch: async (_url: string, options: { body: string }) => {
-    requests.push(JSON.parse(options.body));
-    return { status: 200, ok: true, body: new ReadableStream({ start(controller) { controller.close(); } }) };
-  },
+  setApiMissing: noop, analysisRef: { current: null }, setAnalysisReason: noop,
+  postStream: (url: string, body: unknown, cb: { onDone: (s: string) => void; onError: (m: string) => void; onDelta: (t: string) => void }) => postStream(url, body, cb),
 });
+// postStream 调的是全局 fetch：桩挂到 globalThis，记录请求体后返回空流
+(globalThis as Record<string, unknown>).fetch = async (_url: string, options: { body: string }) => {
+  requests.push(JSON.parse(options.body));
+  return { status: 200, ok: true, headers: { get: () => 'text/event-stream' }, body: new ReadableStream({ start(controller) { controller.close(); } }) };
+};
 async function main() {
   await moduleExports.makeRun(context())();
   currentForm = { ...form, year: '1991' };

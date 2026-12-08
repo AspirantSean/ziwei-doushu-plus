@@ -5,6 +5,7 @@
  *   「起名背景」：本次起名的条件与背景，方便日后对照
  */
 import type { NameCandidate, NamingHistoryEntry } from './types';
+import type { FavoriteName } from './history';
 import { SHICHEN_NAMES } from './bazi';
 import type { Sheet } from './xlsx';
 
@@ -50,22 +51,42 @@ function dateText(d: string | undefined): string {
   return d || '未填';
 }
 
-export function exportSheets(entry: NamingHistoryEntry): Sheet[] {
-  const { request: req, result } = entry;
-  const favs = new Set(entry.favorites);
-  const favCandidates = result.candidates.filter(c => favs.has(c.fullName));
-  const explains = entry.explains ?? {};
+/**
+ * 导出参数：收藏是全局的，每条自带候选数据、起名请求与（可能有的）解读。
+ * explains 从历史记录里按名字查——解读正文存在历史记录上。
+ */
+export interface ExportInput {
+  favorites: FavoriteName[];
+  /** 历史记录，用来查解读正文 */
+  entries: NamingHistoryEntry[];
+}
 
+export function exportSheets(input: ExportInput): Sheet[] {
+  const { favorites: favs, entries } = input;
+  // 名字 → 解读正文（跨所有历史记录找）
+  const explains: Record<string, string> = {};
+  for (const e of entries) for (const [name, text] of Object.entries(e.explains ?? {})) explains[name] ??= text;
+
+  // 收藏可能来自不同次起名，所以每个名字自带它那次的条件，放在同一行后面
   const main: Sheet['rows'] = [[
     '姓名', '名字', '拼音', '类型', '星级', '寓意', '出处', '出处原文', '最宜时辰', '八字补益',
     '出处分', '音律分', '生肖分', '八字分', '字形分', '总分', '用字五行', '康熙笔画', '简体笔画',
     '生肖字根判定', '五格', '备注', '解读分析',
+    '收藏时间', '起名时的预产期', '宝宝生肖', '爸爸生肖', '妈妈生肖', '风格', '字数', '避讳字', '字辈', '五格筛选', '父母命盘取意',
   ]];
   const detail: Sheet['rows'] = [['姓名', '字', '读音', '五行', '部首', '结构', '康熙笔画', '简体笔画', '释义', '生肖', '判定', '依据']];
-  for (const c of favCandidates) {
+  const dateText = (d: string | undefined) => d || '未填';
+
+  for (const f of favs) {
+    const c = f.candidate;
+    const req = f.request;
     const zodiacJudgement = c.chars
       .map(ch => `${ch.char}：${ch.zodiac.map(z => `${z.zodiac}${VERDICT_NOTE[z.verdict] ?? z.verdict}`).join('、')}`)
       .join('；') || '未填预产期';
+    // 那次起名对应的上下文（生肖、父母关系、取意）从历史记录里找
+    const entry = entries.find(e => e.id && e.result.candidates.some(x => x.fullName === c.fullName))
+      ?? entries.find(e => e.explains?.[c.fullName] !== undefined);
+    const ctx = entry?.result.context;
     main.push([
       c.fullName, c.name, c.pinyin, TAG_LABEL[c.tag], stars(c.stars), { v: c.meaning, wrap: true },
       c.source ? `${c.source.collection}·${c.source.title}${c.source.author ? `·${c.source.author}` : ''}` : '无',
@@ -76,6 +97,12 @@ export function exportSheets(entry: NamingHistoryEntry): Sheet[] {
       { v: zodiacJudgement, wrap: true }, { v: wugeCell(c), wrap: true },
       { v: c.notes.join('；') || '无', wrap: true },
       { v: explains[c.fullName]?.replace(/\*\*/g, '') ?? '（未生成）', wrap: true },
+      new Date(f.savedAt).toLocaleString('zh-CN'),
+      req.dueStart || req.dueEnd ? `${dateText(req.dueStart)} ~ ${dateText(req.dueEnd)}` : '未填',
+      ctx?.zodiacs.join('、') || '—', ctx?.parents[0]?.zodiac || '—', ctx?.parents[1]?.zodiac || '—',
+      req.styles.join('、') || '不限', req.nameLength === 1 ? '单名' : '双名',
+      req.avoidChars || '无', req.generationChar || '无', req.useWuge ? '开启' : '关闭',
+      { v: entry?.result.parentsNote || '—', wrap: true },
     ]);
     for (const ch of c.chars) {
       for (const z of ch.zodiac.length ? ch.zodiac : [{ zodiac: '—', verdict: '平' as const, reasons: ['未填预产期'] }]) {
@@ -87,32 +114,15 @@ export function exportSheets(entry: NamingHistoryEntry): Sheet[] {
     }
   }
 
-  const bg: Sheet['rows'] = [[
-    '姓氏', '宝宝性别', '预产期开始', '预产期结束', '生肖', '喜用神（按时辰）', '爸爸生肖', '妈妈生肖', '与爸爸', '与妈妈',
-    '风格', '字数', '避讳字', '字辈', '已有子女', '五格', '起名时间', '父母命盘取意',
-  ]];
-  const gender = req.gender === 'boy' ? '男孩' : req.gender === 'girl' ? '女孩' : '未知';
-  const parents = result.context.parents;
-  const byShichen = result.context.bazi?.byShichen.map((row, h) => row[0] ? `${SHICHEN_NAMES[h]}时${row[0].wx}` : '').filter(Boolean).join('、') ?? '未填';
-  bg.push([
-    result.context.surname, gender, dateText(req.dueStart), dateText(req.dueEnd), result.context.zodiacs.join('、') || '未填',
-    { v: byShichen, wrap: true },
-    parents[0]?.zodiac ?? '—', parents[1]?.zodiac ?? '—',
-    parents[0]?.label ?? '—', parents[1]?.label ?? '—',
-    req.styles.join('、') || '不限', req.nameLength === 1 ? '单名' : '双名',
-    req.avoidChars || '无', req.generationChar || '无', req.siblingNames || '无', req.useWuge ? '开启' : '关闭',
-    new Date(entry.savedAt).toLocaleString('zh-CN'), { v: result.parentsNote || '—', wrap: true },
-  ]);
-
   return [
-    { name: '收藏的名字', widths: [8, 8, 16, 10, 6, 40, 26, 30, 20, 8, 7, 7, 7, 7, 7, 7, 8, 9, 9, 30, 40, 30, 70], rows: main },
+    { name: '收藏的名字', widths: [8, 8, 16, 10, 6, 40, 26, 30, 20, 8, 7, 7, 7, 7, 7, 7, 8, 9, 9, 30, 40, 30, 70, 18, 24, 8, 8, 8, 14, 6, 10, 6, 8, 60], rows: main },
     { name: '逐字详情', widths: [8, 5, 14, 6, 6, 8, 9, 9, 30, 6, 6, 50], rows: detail },
-    { name: '起名背景', widths: [6, 8, 12, 12, 8, 50, 9, 9, 8, 8, 16, 6, 10, 6, 12, 6, 18, 60], rows: bg, freezeRows: 0 },
   ];
 }
 
-export function exportFilename(entry: NamingHistoryEntry, count: number): string {
-  const d = new Date(entry.savedAt);
+export function exportFilename(favs: FavoriteName[]): string {
+  const d = new Date(favs[0]?.savedAt ?? Date.now());
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${entry.result.context.surname}姓-收藏名字${count}个-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`;
+  const surname = favs[0]?.request.surname ?? '';
+  return `${surname}姓-收藏名字${favs.length}个-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`;
 }

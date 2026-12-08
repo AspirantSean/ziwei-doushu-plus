@@ -10,6 +10,7 @@ import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history'
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
 import { exportFilename, exportSheets } from '@/lib/qiming/export';
 import { buildXlsx, downloadBlob } from '@/lib/qiming/xlsx';
+import { postStream } from '@/lib/ai/stream-client';
 import type { NameCandidate, NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
 
 /**
@@ -155,63 +156,22 @@ export default function QimingPage() {
    * 解读一个名字：POST /api/qiming/explain（流式），逐段回调。
    * 解析按行缓冲，一个网络 chunk 里的半行留到下一个 chunk 再解析。
    */
+  /** 解读一个名字：POST /api/qiming/explain（流式），逐段回调。解析与错误识别见 stream-client */
   const explainName = useCallback(async (
     request: NamingRequest,
     cand: NameCandidate,
     cb: { onDelta: (t: string) => void; onDone: (full: string) => void; onError: (m: string) => void },
   ) => {
-    let full = '';
-    try {
-      const res = await fetch('/api/qiming/explain', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request, name: cand.name, meaning: cand.meaning, tag: cand.tag }),
-      });
-      const data0 = res.headers.get('content-type') ?? '';
-      if (!res.ok || !res.body || !data0.includes('text/event-stream')) {
-        const err = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(err?.error || `请求失败（HTTP ${res.status}）`);
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let pending = '';
-      let sawErrorMarker = false;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pending += decoder.decode(value, { stream: true });
-        const lines = pending.split('\n');
-        pending = lines.pop() ?? '';
-        for (const rawLine of lines) {
-          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') continue;
-          try {
-            const text = JSON.parse(data).delta?.text ?? '';
-            // 服务端把业务错误（未配置密钥、余额不足等）也走流返回，首段带这个标题：
-            // 不显示这段文字，直接按出错处理
-            if (text.includes('【暂不可用】')) { sawErrorMarker = true; continue; }
-            if (sawErrorMarker) continue;
-            if (text) { full += text; cb.onDelta(text); }
-          } catch { /* 半行，忽略 */ }
-        }
-      }
-      if (sawErrorMarker) cb.onError('解读暂不可用：服务端未配置密钥或 DeepSeek 暂时不可用');
-      else cb.onDone(full);
-    } catch (e) {
-      cb.onError(e instanceof Error ? e.message : '解读失败，请稍后重试');
-    }
+    await postStream('/api/qiming/explain', { request, name: cand.name, meaning: cand.meaning, tag: cand.tag }, cb);
   }, []);
 
-  /** 把某次起名里收藏的名字导出成 Excel */
-  const exportFavorites = async (id: string) => {
-    const entry = history.entries.find(e => e.id === id);
-    if (!entry || !entry.favorites.length) return;
+  /** 把收藏的名字导出成 Excel（全局收藏，跨批次） */
+  const exportFavorites = async () => {
+    if (!history.favorites.length) return;
     setExporting(true);
     try {
-      const bytes = await buildXlsx(exportSheets(entry));
-      downloadBlob(bytes, exportFilename(entry, entry.favorites.length));
+      const bytes = await buildXlsx(exportSheets({ favorites: history.favorites, entries: history.entries }));
+      downloadBlob(bytes, exportFilename(history.favorites));
     } catch (e) {
       console.error('[qiming export]', e);
       setError('导出失败：' + (e instanceof Error ? e.message : '浏览器不支持'));
@@ -243,7 +203,8 @@ export default function QimingPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const favorites = history.entries.find(e => e.id === currentId)?.favorites ?? [];
+  /** 收藏是全局的，换一批后仍在 */
+  const favorites = history.favoriteNames;
   /** 当前结果对应的起名请求（解读接口要用它重算上下文） */
   const currentRequest = history.entries.find(e => e.id === currentId)?.request;
   // 性别未知时结果带 boy / girl / neutral 标签，分组展示；否则一列到底
@@ -331,6 +292,30 @@ export default function QimingPage() {
           </div>
         )}
 
+        {/* 已收藏：全局的，跨批次始终可见 */}
+        {history.favorites.length > 0 && (
+          <div style={{ marginBottom: 24 }}>
+            <SectionTitle right={<button type="button" style={{ ...secondaryButton, padding: '6px 14px', fontSize: 12 }} onClick={() => exportFavorites()} disabled={exporting}>{exporting ? '正在生成…' : '导出收藏'}</button>}>
+              已收藏 · {history.favorites.length} 个
+            </SectionTitle>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 14 }}>
+              {history.favorites.map(f => (
+                <NameCard
+                  key={f.fullName}
+                  candidate={f.candidate}
+                  favorite
+                  onToggleFavorite={() => history.toggleFavorite(f.candidate, f.request)}
+                  onExplain={(cand, cb) => explainName(f.request, cand, {
+                    onDelta: cb.onDelta,
+                    onDone: full => { cb.onDone(full); },
+                    onError: cb.onError,
+                  })}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 结果 */}
         <div ref={resultsRef} style={{ marginBottom: 32 }}>
           {loading && !result && (
@@ -391,7 +376,7 @@ export default function QimingPage() {
                   <button
                     type="button"
                     style={{ ...secondaryButton, opacity: favorites.length && !exporting ? 1 : 0.5 }}
-                    onClick={() => currentId && exportFavorites(currentId)}
+                    onClick={() => exportFavorites()}
                     disabled={!favorites.length || exporting}
                     title={favorites.length ? '把收藏的名字导出成 Excel（含逐字详情、最宜时辰、已生成的解读）' : '先点名字旁的 ☆ 收藏，再导出'}
                   >
@@ -412,7 +397,7 @@ export default function QimingPage() {
                         key={c.fullName}
                         candidate={c}
                         favorite={favorites.includes(c.fullName)}
-                        onToggleFavorite={() => currentId && history.toggleFavorite(currentId, c.fullName)}
+                        onToggleFavorite={() => currentRequest && history.toggleFavorite(c, currentRequest)}
                         onExplain={currentRequest ? (cand, cb) => explainName(currentRequest, cand, {
                           onDelta: cb.onDelta,
                           onDone: full => { cb.onDone(full); if (currentId) history.saveExplain(currentId, cand.fullName, full); },
@@ -440,7 +425,7 @@ export default function QimingPage() {
                   <span>{e.request.gender === 'unknown' ? '性别未知' : e.request.gender === 'boy' ? '男孩' : '女孩'}</span>
                   <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                     {e.result.candidates.slice(0, 8).map(c => {
-                      const fav = e.favorites.includes(c.fullName);
+                      const fav = history.favoriteNames.includes(c.fullName);
                       return (
                         <span key={c.fullName} style={{ fontSize: 11, padding: '1px 7px', borderRadius: 'var(--r-pill)', background: fav ? 'var(--ac-bg)' : 'var(--bg-2)', color: fav ? 'var(--ac)' : 'var(--tx-2)' }}>
                           {fav ? '★ ' : ''}{c.fullName}

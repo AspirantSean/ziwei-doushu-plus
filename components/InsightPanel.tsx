@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace } from '@/lib/ziwei/types';
 import type { TimeView } from './TimeNav';
@@ -8,6 +8,8 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   hidden?: boolean; // don't show user bubble for auto/topic messages
+  /** 这条是错误卡片（不是 AI 回复） */
+  error?: { reason: string; retry?: () => void };
 }
 
 interface SelectedSiHua {
@@ -15,6 +17,41 @@ interface SelectedSiHua {
   siHua: string;
   view: TimeView;
 }
+
+/** 解读结果的本地缓存：同一张盘 + 同一提示词只请求一次 */
+const CACHE_PREFIX = 'ziwei_insight_cache_';
+const CACHE_MAX_ENTRIES = 60;
+
+/** 命盘指纹：只取影响解读的字段，不含大限流年之类的展示状态 */
+function chartKey(chart: ZiweiChart): string {
+  const b = chart.birthInfo;
+  const palaces = chart.palaces.map(p => `${p.branch}:${p.stem}:${p.name}:${p.stars.map(s => s.name + (s.siHua ?? '')).join(',')}`).join('|');
+  return `${b.year}-${b.month}-${b.day}-${b.hour}-${b.gender}|${chart.mingGongBranch}|${palaces}`;
+}
+
+function cacheGet(chart: ZiweiChart, prompt: string): string | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(CACHE_PREFIX + 'index') ?? '{}') as Record<string, string>;
+    const key = `${chartKey(chart).length}:${chartKey(chart)}::${prompt}`;
+    return all[key] ?? null;
+  } catch { return null; }
+}
+
+function cacheSet(chart: ZiweiChart, prompt: string, text: string): void {
+  try {
+    const k = chartKey(chart);
+    const key = `${k.length}:${k}::${prompt}`;
+    const all = JSON.parse(localStorage.getItem(CACHE_PREFIX + 'index') ?? '{}') as Record<string, string>;
+    all[key] = text;
+    // 条数封顶：超出时删最早的（对象键按插入顺序）
+    const keys = Object.keys(all);
+    for (const old of keys.slice(0, Math.max(0, keys.length - CACHE_MAX_ENTRIES))) delete all[old];
+    try { localStorage.setItem(CACHE_PREFIX + 'index', JSON.stringify(all)); } catch { /* 存满了就算了 */ }
+  } catch { /* localStorage 不可用 */ }
+}
+
+/** 服务端把业务错误（没配密钥、限流、余额不足）也走流返回，首段带这个标题 */
+const ERROR_MARKER = '【暂不可用】';
 
 interface InsightPanelProps {
   chart: ZiweiChart;
@@ -193,10 +230,15 @@ export default function InsightPanel({ chart, selectedPalace, selectedSiHua }: I
   const lastPalaceBranch = useRef<number | undefined>(undefined);
   const lastSiHuaKey = useRef<string | undefined>(undefined);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);       // 当前请求的中止器
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null); // 宫位点击防抖
 
   // Keep refs in sync
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { loadingRef.current = loading; }, [loading]);
+
+  // 卸载时中止请求、清掉防抖计时器
+  useEffect(() => () => { abortRef.current?.abort(); if (debounceRef.current) clearTimeout(debounceRef.current); }, []);
 
   // Auto-scroll
   useEffect(() => {
@@ -213,17 +255,21 @@ export default function InsightPanel({ chart, selectedPalace, selectedSiHua }: I
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Inject palace analysis when palace selected
+  // 防抖 300ms：快速连点多个宫位只解读最后点的那个，不白白花调用；期间再点会取消上一个
   useEffect(() => {
     if (!selectedPalace || selectedPalace.branch === lastPalaceBranch.current) return;
     lastPalaceBranch.current = selectedPalace.branch;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
 
-    const majorStars = selectedPalace.stars.filter(s => s.type === 'major');
-    const starDesc = majorStars.length > 0
-      ? majorStars.map(s => `${s.name}${s.siHua ? '化' + s.siHua : ''}`).join('、')
-      : '空宫（借对宫）';
-    const role = PALACE_ROLES[selectedPalace.name] ?? '';
+      const majorStars = selectedPalace.stars.filter(s => s.type === 'major');
+      const starDesc = majorStars.length > 0
+        ? majorStars.map(s => `${s.name}${s.siHua ? '化' + s.siHua : ''}`).join('、')
+        : '空宫（借对宫）';
+      const role = PALACE_ROLES[selectedPalace.name] ?? '';
 
-    const prompt = `请重点分析【${selectedPalace.name}】（主管：${role}），该宫主星为${starDesc}，按以下结构输出：
+      const prompt = `请重点分析【${selectedPalace.name}】（主管：${role}），该宫主星为${starDesc}，按以下结构输出：
 
 **【宫位定性】**
 ${selectedPalace.name}在命盘中的意义，以及这种星曜配置的整体判断。
@@ -237,7 +283,9 @@ ${selectedPalace.name}在命盘中的意义，以及这种星曜配置的整体�
 **【实际建议】**
 基于此宫的具体建议。`;
 
-    sendMessage(prompt, true);
+      sendMessage(prompt, true, { replaceLast: true });
+    }, 300);
+    return () => { if (debounceRef.current) { clearTimeout(debounceRef.current); debounceRef.current = null; } };
   }, [selectedPalace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 注入四化飞化分析
@@ -274,15 +322,31 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
     sendMessage(prompt, true);
   }, [selectedSiHua]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const streamResponse = async (apiMessages: { role: 'user' | 'assistant'; content: string }[]) => {
+  const streamResponse = async (
+    apiMessages: { role: 'user' | 'assistant'; content: string }[],
+    prompt: string,
+    replaceLast: boolean,
+  ) => {
+    // 缓存命中：同一张盘的同一提示词直接显示，不再请求
+    const cached = cacheGet(chart, prompt);
+    if (cached !== null) {
+      setMessages(prev => (replaceLast ? [...prev.slice(0, -1), { role: 'assistant', content: cached }] : [...prev, { role: 'assistant', content: cached }]));
+      setLoading(false);
+      loadingRef.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       const res = await fetch('/api/interpret', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chart, messages: apiMessages }),
+        signal: controller.signal,
       });
       if (res.status === 404) throw new Error('api-missing');
-      if (!res.ok) throw new Error('请求失败');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (!res.body) throw new Error('无响应流');
 
       const reader = res.body.getReader();
@@ -290,8 +354,10 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
       let assistantText = '';
       // 一个网络 chunk 可能只带半行 data: {...，要攒到换行再解析，否则会丢字
       let pendingLine = '';
+      let sawError = false;
+      let errorText = ''; // 错误段的原因文字单独收集，不能丢
 
-      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+      setMessages(prev => (replaceLast ? [...prev.slice(0, -1), { role: 'assistant', content: '' }] : [...prev, { role: 'assistant', content: '' }]));
 
       while (true) {
         const { done, value } = await reader.read();
@@ -306,39 +372,87 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
           if (data === '[DONE]') break;
           try {
             const delta = JSON.parse(data).delta?.text ?? '';
+            // 服务端的业务错误走流返回，首段带「【暂不可用】」：改成错误卡片，不当 AI 回复显示
+            if (delta.includes(ERROR_MARKER)) { sawError = true; errorText += delta; continue; }
+            if (sawError) { errorText += delta; continue; }
             assistantText += delta;
+            const snapshot = assistantText;
             setMessages(prev => {
               const updated = [...prev];
-              updated[updated.length - 1] = { role: 'assistant', content: assistantText };
+              updated[updated.length - 1] = { role: 'assistant', content: snapshot };
               return updated;
             });
           } catch { /* skip */ }
         }
       }
+      if (sawError) {
+        // 原因在首段标题之后；把标题去掉、取正文
+        const reason = errorText.replace(/\*\*【暂不可用】\*\*/, '').trim() || '服务暂不可用';
+        const retryFn = () => sendMessage(prompt, true, { replaceLast });
+        setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: '', error: { reason, retry: retryFn } }; return u; });
+      } else if (assistantText) {
+        cacheSet(chart, prompt, assistantText);
+      }
     } catch (e) {
+      if (controller.signal.aborted) return; // 用户切换宫位，静默
       const missing = e instanceof Error && e.message === 'api-missing';
-      setMessages(prev => [...prev, { role: 'assistant', content: missing ? '开源版不含 AI 解读接口（/api/interpret），需要你自己实现后才能用，详见 README「快速开始」。排盘本身不需要任何 API Key。' : '解读失败，请稍后重试。' }]);
+      const reason = missing
+        ? '解读接口不存在'
+        : e instanceof Error && e.message === 'Failed to fetch'
+        ? '网络连接失败，请检查网络后重试'
+        : `请求失败（${e instanceof Error ? e.message : '未知错误'}）`;
+      const retryFn = () => sendMessage(prompt, true, { replaceLast });
+      setMessages(prev => {
+        // 已经放了一个空的 assistant 占位，替换它；否则追加
+        const last = prev[prev.length - 1];
+        if (last && last.role === 'assistant' && last.content === '' && !last.error) { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: '', error: { reason, retry: retryFn } }; return u; }
+        return [...prev, { role: 'assistant', content: '', error: { reason, retry: retryFn } }];
+      });
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setLoading(false);
       loadingRef.current = false;
     }
   };
 
-  const sendMessage = (text: string, hidden = false) => {
-    if (!text.trim() || loadingRef.current) return;
+  /**
+   * 发起一次解读。replaceLast=true 时替换最后一条（宫位解读用：切换宫位不堆积消息），
+   * 并且会中止正在进行的前一个请求——用户永远看到最后点的那一个。
+   */
+  const sendMessage = (text: string, hidden = false, opts: { replaceLast?: boolean } = {}) => {
+    if (!text.trim()) return;
+    if (opts.replaceLast) {
+      abortRef.current?.abort();
+    } else if (loadingRef.current) {
+      return; // 自由追问：等上一条结束
+    }
     loadingRef.current = true;
     setLoading(true);
 
     const userMsg: Message = { role: 'user', content: text, hidden };
-    // Capture current messages synchronously via ref (avoids stale closure)
-    const apiMessages = [...messagesRef.current, userMsg].map(m => ({
-      role: m.role,
-      content: m.content,
-    }));
+    // 历史只带最近几轮、且不带错误卡片；服务端也会截，这里先截省上传
+    const apiMessages = [...messagesRef.current.filter(m => !m.error), userMsg]
+      .map(m => ({ role: m.role, content: m.content }))
+      .slice(-8);
 
-    setMessages(prev => [...prev, userMsg]);
+    // 宫位切换：把上一条宫位解读的 user 消息一起换掉，不堆积
+    setMessages(prev => {
+      if (opts.replaceLast) {
+        const last = prev[prev.length - 1];
+        if (last && last.role === 'assistant') return [...prev.slice(0, -1), userMsg];
+        if (last && last.role === 'user' && last.hidden) return [...prev.slice(0, -1), userMsg];
+      }
+      return [...prev, userMsg];
+    });
     setInput('');
-    streamResponse(apiMessages);
+    streamResponse(apiMessages, text, opts.replaceLast ?? false);
+  };
+
+  const retry = (m: Message) => {
+    if (!m.error?.retry) return;
+    // 去掉错误卡片后重发
+    setMessages(prev => prev.filter(x => x !== m));
+    m.error.retry();
   };
 
   const handleTopicClick = (topicKey: string) => {
@@ -392,6 +506,37 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
         <AnimatePresence initial={false}>
           {messages.map((msg, i) => {
             if (msg.role === 'user' && msg.hidden) return null;
+
+            // 错误卡片：红框、写清原因、给重试。不混在 AI 回复里
+            if (msg.error) {
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-start gap-3 rounded-xl px-3.5 py-3"
+                  style={{ border: '1px solid rgba(200,70,60,0.45)', background: 'rgba(200,70,60,0.08)' }}
+                  role="alert"
+                >
+                  <span style={{ color: '#c8463c', fontSize: 14, lineHeight: 1.4 }}>!</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] font-medium mb-0.5" style={{ color: '#c8463c' }}>解读暂不可用</div>
+                    <div className="text-[11px] leading-relaxed" style={{ color: 'var(--t-text2)' }}>{msg.error.reason}</div>
+                    {msg.error.retry && (
+                      <button
+                        type="button"
+                        onClick={() => retry(msg)}
+                        disabled={loading}
+                        className="mt-2 text-[11px] px-3 py-1 rounded-lg transition-all disabled:opacity-40"
+                        style={{ border: '1px solid rgba(200,70,60,0.5)', color: '#c8463c', background: 'transparent', cursor: 'pointer' }}
+                      >
+                        重试
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            }
 
             if (msg.role === 'user') {
               return (
