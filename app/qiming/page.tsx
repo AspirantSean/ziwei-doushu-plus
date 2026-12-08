@@ -274,6 +274,10 @@ export default function QimingPage() {
           <div style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 10 }}>
             AI 提名后，程序会逐个校验字库、生肖字根、谐音、五格等条件，通常需要 20–60 秒
           </div>
+          <div style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 6, lineHeight: 1.6 }}>
+            点击即表示你知悉：父母双方的出生信息与姓名会发送给 DeepSeek 用于生成名字。
+            <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--ac)' }}>隐私政策</a>
+          </div>
         </div>
 
         {error && (

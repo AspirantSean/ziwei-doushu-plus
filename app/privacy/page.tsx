@@ -1,66 +1,91 @@
 export const metadata = { title: '隐私政策 · 紫微命盘', description: '紫微命盘隐私政策' };
 
+/**
+ * 隐私政策。每一节都要能在代码里找到对应，不写没有的功能：
+ *   - 收集的信息   ← BirthForm / NamingOptions 表单字段
+ *   - 本地存储     ← localStorage 各键（lib/qiming/history.ts、lib/ai/stream-client.ts、
+ *                    components/SettingsPanel.tsx、InsightPanel 缓存）
+ *   - 发给 AI 的   ← lib/ai/prompts.ts、lib/qiming/prompt.ts、lib/qiming/explain.ts
+ *   - 服务端存储   ← lib/server/db.ts（records / usage 两张表）
+ *   - cookie       ← middleware.ts（邀请码）
+ * 改动这些代码时，同步改这页。
+ */
 export default function PrivacyPage() {
   return (
     <>
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--tx-3)', textDecoration: 'none' }}>
+      <header className="page-topbar">
+        <a href="/" className="page-topbar-back">
           <span style={{ fontSize: '16px' }}>‹</span>
           <span>返回首页</span>
         </a>
         <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.2em' }}>紫微命盘</span>
+        <span className="page-topbar-title">紫微命盘</span>
       </header>
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
         <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>隐私政策</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年4月</p>
+        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年12月</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们收集的信息</h2>
-      <p>为提供紫微命盘排盘与解读服务，我们可能收集以下信息：</p>
-      <ul style={{ paddingLeft: 24 }}>
-        <li><strong>命盘必要信息</strong>：姓名（选填）、出生公历年月日、出生时辰、性别、出生地经度</li>
-        <li><strong>账号信息（注册后）</strong>：手机号（用于短信验证与会员服务）</li>
-        <li><strong>交互信息</strong>：你在站内的点击、浏览、命盘历史记录</li>
-        <li><strong>反馈信息</strong>：你对解读内容的"准 / 不准"打分与文字反馈</li>
-        <li><strong>支付信息</strong>：购买会员或单项服务时通过第三方支付（支付宝 / 微信支付）处理，本平台不存储完整卡号或密码</li>
-      </ul>
+        <p style={{ padding: '12px 16px', borderRadius: 'var(--r-md)', background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', fontSize: 14 }}>
+          <strong>请先看这一条：</strong>排盘本身完全在你的浏览器里完成，不联网。
+          但只要你点了「AI 解读」「开始合盘」「开始起名」，你填写的出生信息（起名时包括<strong>父母双方</strong>的出生日期、姓名）
+          就会<strong>原样发送给 DeepSeek</strong> 用于生成内容。我们不做匿名化，因为去掉这些信息就算不出结果。
+          不想发送的话，只用排盘、不用 AI 功能即可。
+        </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 我们如何使用信息</h2>
-      <ul style={{ paddingLeft: 24 }}>
-        <li>命盘信息仅用于本次解读与你账号下的历史命盘记录</li>
-        <li>手机号用于注册、登录、订单通知</li>
-        <li>反馈信息用于持续改进命理内容质量（脱敏后聚合分析）</li>
-        <li>聚合数据可能用于行业研究与平台优化</li>
-      </ul>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们收集的信息</h2>
+        <p>全部由你主动填写，没有账号、手机号、支付，也不做任何追踪统计：</p>
+        <ul style={{ paddingLeft: 24 }}>
+          <li><strong>排盘</strong>：姓名（选填）、出生公历年月日、出生时间、性别、出生省市</li>
+          <li><strong>合盘</strong>：两个人的上述信息</li>
+          <li><strong>起名</strong>：父母双方的出生信息与姓名、姓氏、宝宝性别与预产期、避讳字、字辈、已有子女名字、风格偏好</li>
+          <li><strong>可选</strong>：你自己的 DeepSeek 密钥（见第 5 节）</li>
+        </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 信息共享与第三方</h2>
-      <p>除以下情形外，我们不会向第三方共享你的个人信息：</p>
-      <ul style={{ paddingLeft: 24 }}>
-        <li>支付服务商（支付宝 / 微信支付）：处理订单结算</li>
-        <li>短信服务商（如阿里云短信）：发送验证码</li>
-        <li>云服务商（如 Vercel / Cloudflare / 阿里云）：技术承载</li>
-        <li>AI 解读服务（如 Anthropic Claude）：处理你的"自由追问"对话（已做匿名化）</li>
-        <li>司法机关或政府部门基于法律法规的合法要求</li>
-      </ul>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 信息存在哪里</h2>
+        <p><strong>大部分只存在你自己的浏览器里</strong>（localStorage），换浏览器或清除站点数据就没了：</p>
+        <ul style={{ paddingLeft: 24 }}>
+          <li>最近的排盘、起名记录、收藏的名字、已生成的解读</li>
+          <li>排盘解读的缓存（同一张盘不重复请求）</li>
+          <li>主题偏好、一个用于每日额度计数的随机浏览器 ID</li>
+          <li>你自己填的 DeepSeek 密钥（如果填了）</li>
+        </ul>
+        <p>
+          <strong>两种情况下会有数据存到服务器</strong>：
+        </p>
+        <ul style={{ paddingLeft: 24 }}>
+          <li><strong>找回码同步</strong>（需要你主动点「上传」）：你浏览器里的排盘 / 起名记录、收藏会以一个 8 位找回码为索引存在服务器的 SQLite 数据库里，用于换设备时取回。找回码丢了，我们也找不回来。</li>
+          <li><strong>每日额度计数</strong>：记录「这个浏览器 ID 今天用了几次起名 / 解读」，不含出生信息。</li>
+        </ul>
+        <p>服务器上的数据<strong>没有加密存储</strong>，由站点管理员保管；它会保留到你不再使用或管理员删除为止。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. 信息安全</h2>
-      <p>我们采取业界常见的技术与管理手段保护你的信息（HTTPS 传输加密、数据库加密存储、访问权限控制等）。但请注意，互联网传输无法保证 100% 安全。</p>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 哪些信息会发给 DeepSeek</h2>
+        <p>本站没有自己的 AI 模型，所有解读都调用 DeepSeek 的接口。以下操作会把数据发送出去：</p>
+        <ul style={{ paddingLeft: 24 }}>
+          <li><strong>排盘解读</strong>：整张命盘（由出生信息排出）与你的追问</li>
+          <li><strong>合盘分析</strong>：两个人的命盘与你的追问</li>
+          <li><strong>起名</strong>：父母双方的出生信息、据此排出的命盘摘要、姓氏与各项偏好</li>
+          <li><strong>名字解读</strong>：候选名字、寓意、以及起名时的条件</li>
+        </ul>
+        <p>数据受 DeepSeek 自身的隐私政策约束。我们只发送生成内容所需的最少字段，但如前所述<strong>不做匿名化</strong>。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. 你的权利</h2>
-      <ul style={{ paddingLeft: 24 }}>
-        <li><strong>查询</strong>：可通过账号中心查看你的所有历史命盘与订单</li>
-        <li><strong>删除</strong>：联系客服删除账号下指定命盘 / 注销账号</li>
-        <li><strong>导出</strong>：可申请导出你的全部个人数据</li>
-      </ul>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. Cookie</h2>
+        <p>本站只使用一个 cookie：你通过邀请码验证后记录的邀请码状态（一年有效，httpOnly）。没有广告 cookie，没有第三方统计。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. Cookie 与本地存储</h2>
-      <p>本站使用 cookie / localStorage 用于：保存你的暗黑/亮色主题偏好、最近的命盘历史、会员登录状态。你可在浏览器设置中关闭，但部分功能可能受影响。</p>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. 自带密钥</h2>
+        <p>如果你在「设置」里填了自己的 DeepSeek 密钥，它只存在你的浏览器里，随每次 AI 请求发送给本站服务器，服务器原样转发给 DeepSeek、<strong>不会记录或保存</strong>。这种方式花的是你自己的 DeepSeek 账户额度。</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. 未成年人</h2>
-      <p>本平台命理内容面向 18 岁以上成年用户。未成年人请在监护人同意下使用，并不得将解读用于重大人生决策。</p>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. 你的权利</h2>
+        <ul style={{ paddingLeft: 24 }}>
+          <li><strong>查看 / 导出</strong>：「设置」里可导出全部本地数据为备份文件</li>
+          <li><strong>删除本地数据</strong>：清除浏览器的站点数据，或用各页面的「清空」按钮</li>
+          <li><strong>删除服务器数据</strong>：联系站点管理员并提供你的找回码</li>
+        </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 政策变更</h2>
-      <p>本政策可能不定期更新。重大变更将以显著方式通知。继续使用即表示同意更新后的版本。</p>
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. 未成年人</h2>
+        <p>本站面向 18 岁以上用户。命理内容仅供参考与娱乐，不构成医疗、法律、投资或人生决策建议。</p>
+
+        <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 政策变更</h2>
+        <p>功能变化时本页会同步更新。</p>
 
         <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
           <a href="/terms" style={{ color: 'var(--ac)' }}>服务条款</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>

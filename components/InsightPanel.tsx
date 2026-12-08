@@ -491,6 +491,11 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
             );
           })}
         </div>
+        {/* 解读是自动生成的，这里常驻一行告知数据去向 */}
+        <div className="mt-1.5 px-0.5" style={{ fontSize: 9, lineHeight: 1.5, color: 'var(--t-faint)' }}>
+          解读由 DeepSeek 生成，命盘会发送给它。
+          <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--t-gold)', opacity: 0.85, textDecoration: 'underline', textUnderlineOffset: 2 }}>隐私政策</a>
+        </div>
       </div>
 
       {/* ── Messages ── */}

@@ -250,6 +250,10 @@ export default function HemingPage() {
               <button type="button" className="btn-primary" onClick={() => runAnalysis()} disabled={analyzing}>
                 {analyzing ? '分析中…' : '开始合盘分析'}
               </button>
+              <div style={{ marginTop: 10, fontSize: 11, color: 'var(--tx-3)', lineHeight: 1.6 }}>
+                点击即表示你知悉：两个人的出生信息与命盘会发送给 DeepSeek 用于生成分析。
+                <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--ac)' }}>隐私政策</a>
+              </div>
               <div style={{ marginTop: '16px' }}>{namingButton}</div>
 
               {formError && (
