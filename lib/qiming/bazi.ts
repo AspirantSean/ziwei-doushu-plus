@@ -49,6 +49,34 @@ export interface DayAnalysis {
   shichen: number | null;
 }
 
+/** 地支藏干（本气、中气、余气），取自 lunar-javascript 的 LunarUtil.ZHI_HIDE_GAN */
+const ZHI_HIDE_GAN: Record<string, string[]> = {
+  子: ['癸'], 丑: ['己', '癸', '辛'], 寅: ['甲', '丙', '戊'], 卯: ['乙'], 辰: ['戊', '乙', '癸'], 巳: ['丙', '庚', '戊'],
+  午: ['丁', '己'], 未: ['己', '丁', '乙'], 申: ['庚', '壬', '戊'], 酉: ['辛'], 戌: ['戊', '辛', '丁'], 亥: ['壬', '甲'],
+};
+/** 藏干按本气、中气、余气的力量权重 */
+const HIDE_WEIGHTS = [1, 0.5, 0.3];
+
+/** 日主在某个时辰的得令 / 得地 / 得势 */
+export interface StrengthCheck {
+  /** 月支本气生助日主 */
+  deLing: boolean;
+  /** 四个地支的藏干里有日主的根 */
+  deDi: boolean;
+  /** 天干上有生助日主的 */
+  deShi: boolean;
+}
+
+function elementOf(ch: string): Element | null {
+  const s = STEMS.indexOf(ch);
+  if (s >= 0) return STEM_ELEMENT[s];
+  const b = BRANCHES.indexOf(ch);
+  return b >= 0 ? BRANCH_ELEMENT[b] : null;
+}
+
+/** 生助日主（同我或生我） */
+const helps = (el: Element | null, master: Element) => !!el && (el === master || GENERATES[el] === master);
+
 /** 某一天的日主与喜用神（不含时柱；用于按日汇总） */
 export function analyzeDay(date: Ymd): DayAnalysis | null {
   return analyze(date, null);
@@ -67,6 +95,13 @@ export function analyzeHour(date: Ymd, shichenIndex: number): DayAnalysis | null
   return analyze(date, shichenIndex);
 }
 
+/**
+ * 标准扶抑法：
+ *   强弱看三样——得令（月支本气生助日主）、得地（地支藏干里有日主的根）、得势（天干上有生助日主的）。
+ *   得令且（得地或得势）为强；失令且不得地、不得势为弱；其余为中和。
+ *   五行力量按「天干 1.0，地支藏干按本气 / 中气 / 余气 1.0 / 0.5 / 0.3」计，月令不额外加倍——
+ *   之前的简化法把月令乘 3，导致四分之三的日子判弱、整片偏向一种五行。
+ */
 function analyze(date: Ymd, shichenIndex: number | null): DayAnalysis | null {
   try {
     const lunar = Solar.fromYmd(date.year, date.month, date.day).getLunar();
@@ -80,38 +115,39 @@ function analyze(date: Ymd, shichenIndex: number | null): DayAnalysis | null {
     const dayMaster = elementOfStem(dayGan);
     if (!dayMaster || !yearGZ || !monthGZ) return null;
 
-    // [五行, 权重]；月令权重加倍
-    const weighted: [Element | null, number][] = [
-      [elementOfStem(yearGZ[0]), 1],
-      [elementOfBranch(yearGZ[1]), 1],
-      [elementOfStem(monthGZ[0]), 1],
-      [elementOfBranch(monthGZ[1]), 3],
-      [elementOfBranch(dayZhi), 1],
-    ];
-    // 时柱：时干、时支各计 1
-    if (timeGZ) {
-      weighted.push([elementOfStem(timeGZ[0]), 1]);
-      weighted.push([elementOfBranch(timeGZ[1]), 1]);
-    }
-    const presence: Record<Element, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
-    for (const [el, w] of weighted) if (el) presence[el] += w;
+    // 天干：年、月、（时）
+    const stems = [yearGZ[0], monthGZ[0], ...(timeGZ ? [timeGZ[0]] : [])];
+    // 地支：年、月、日、（时）
+    const branches = [yearGZ[1], monthGZ[1], dayZhi, ...(timeGZ ? [timeGZ[1]] : [])];
 
-    const total = Object.values(presence).reduce((a, b) => a + b, 0);
-    const support = presence[dayMaster] + presence[generatedBy(dayMaster)];
-    const diff = support - (total - support);
+    // 五行力量：天干各 1.0；地支按藏干权重
+    const presence: Record<Element, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+    for (const s of stems) { const e = elementOfStem(s); if (e) presence[e] += 1; }
+    for (const b of branches) {
+      ZHI_HIDE_GAN[b]?.forEach((h, i) => { const e = elementOfStem(h); if (e) presence[e] += HIDE_WEIGHTS[i] ?? 0.3; });
+    }
+
+    // 得令：月支本气
+    const monthMain = elementOfStem(ZHI_HIDE_GAN[monthGZ[1]]?.[0] ?? '');
+    const deLing = helps(monthMain, dayMaster);
+    // 得地：任一地支藏干生助日主
+    const deDi = branches.some(b => (ZHI_HIDE_GAN[b] ?? []).some(h => helps(elementOfStem(h), dayMaster)));
+    // 得势：天干（年、月、时）里有生助日主的
+    const deShi = stems.some(s => helps(elementOfStem(s), dayMaster));
+
+    let strength: DayAnalysis['strength'];
+    if (deLing && (deDi || deShi)) strength = '强';
+    else if (!deLing && !deDi && !deShi) strength = '弱';
+    else strength = '中';
 
     let yong: Element[];
-    let strength: DayAnalysis['strength'];
-    if (diff > 0) {
-      strength = '强';
+    if (strength === '强') {
       const pool = [controlledBy(dayMaster), GENERATES[dayMaster], CONTROLS[dayMaster]];
       yong = pool.slice().sort((a, b) => presence[a] - presence[b]).slice(0, 2);
-    } else if (diff < 0) {
-      strength = '弱';
+    } else if (strength === '弱') {
       const pool = [generatedBy(dayMaster), dayMaster];
       yong = pool.slice().sort((a, b) => presence[a] - presence[b]);
     } else {
-      strength = '中';
       const rest = ELEMENTS.filter(e => e !== dayMaster);
       yong = rest.slice().sort((a, b) => presence[a] - presence[b]).slice(0, 2);
     }
@@ -126,7 +162,6 @@ function analyze(date: Ymd, shichenIndex: number | null): DayAnalysis | null {
     return null;
   }
 }
-
 export interface ElementShare {
   wx: Element;
   count: number;

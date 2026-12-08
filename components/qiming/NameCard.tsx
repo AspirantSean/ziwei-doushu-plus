@@ -35,7 +35,9 @@ interface Props {
   favorite: boolean;
   onToggleFavorite: () => void;
   /** 请求解读分析；返回后卡片内展开并流式显示 */
-  onExplain?: (candidate: NameCandidate, callbacks: { onDelta: (text: string) => void; onDone: () => void; onError: (msg: string) => void }) => void;
+  onExplain?: (candidate: NameCandidate, callbacks: { onDelta: (text: string) => void; onDone: (text: string) => void; onError: (msg: string) => void }) => void;
+  /** 之前已生成并存下的解读正文；有则默认展开 */
+  savedExplain?: string;
 }
 
 const pct = (n: number | null) => (n === null ? '—' : n >= 85 ? '优' : n >= 65 ? '良' : n >= 45 ? '中' : '弱');
@@ -77,10 +79,12 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
   );
 }
 
-export default function NameCard({ candidate: c, favorite, onToggleFavorite, onExplain }: Props) {
+export default function NameCard({ candidate: c, favorite, onToggleFavorite, onExplain, savedExplain }: Props) {
   const [open, setOpen] = useState(false);
-  // 解读状态：undefined 未请求；'loading' 请求中；'done' 完成；'error' 出错
-  const [explain, setExplain] = useState<{ status: 'loading' | 'done' | 'error'; text: string; error?: string }>();
+  // 解读状态：undefined 未请求；'loading' 请求中；'done' 完成；'error' 出错。已有存下的解读则直接是完成态
+  const [explain, setExplain] = useState<{ status: 'loading' | 'done' | 'error'; text: string; error?: string } | undefined>(
+    () => (savedExplain ? { status: 'done', text: savedExplain } : undefined),
+  );
   const explainRef = useRef<HTMLDivElement>(null);
 
   const copy = async () => {
@@ -95,7 +99,7 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
     setExplain({ status: 'loading', text: '' });
     onExplain(c, {
       onDelta: text => setExplain(prev => (prev ? { ...prev, text: prev.text + text } : prev)),
-      onDone: () => setExplain(prev => (prev ? { ...prev, status: 'done' } : prev)),
+      onDone: text => setExplain(prev => (prev ? { ...prev, status: 'done', text } : prev)),
       onError: msg => setExplain({ status: 'error', text: '', error: msg }),
     });
   };

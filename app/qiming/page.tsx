@@ -8,6 +8,8 @@ import NamingOptions, { DEFAULT_OPTIONS, type NamingOptions as Options } from '@
 import { useTheme } from '@/components/ThemeProvider';
 import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history';
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
+import { exportFilename, exportSheets } from '@/lib/qiming/export';
+import { buildXlsx, downloadBlob } from '@/lib/qiming/xlsx';
 import type { NameCandidate, NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
 
 /**
@@ -70,6 +72,7 @@ export default function QimingPage() {
   const [result, setResult] = useState<NamingResult | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [exclude, setExclude] = useState<string[]>([]);
@@ -155,8 +158,9 @@ export default function QimingPage() {
   const explainName = useCallback(async (
     request: NamingRequest,
     cand: NameCandidate,
-    cb: { onDelta: (t: string) => void; onDone: () => void; onError: (m: string) => void },
+    cb: { onDelta: (t: string) => void; onDone: (full: string) => void; onError: (m: string) => void },
   ) => {
+    let full = '';
     try {
       const res = await fetch('/api/qiming/explain', {
         method: 'POST',
@@ -189,19 +193,34 @@ export default function QimingPage() {
             // 不显示这段文字，直接按出错处理
             if (text.includes('【暂不可用】')) { sawErrorMarker = true; continue; }
             if (sawErrorMarker) continue;
-            if (text) cb.onDelta(text);
+            if (text) { full += text; cb.onDelta(text); }
           } catch { /* 半行，忽略 */ }
         }
       }
       if (sawErrorMarker) cb.onError('解读暂不可用：服务端未配置密钥或 DeepSeek 暂时不可用');
-      else cb.onDone();
+      else cb.onDone(full);
     } catch (e) {
       cb.onError(e instanceof Error ? e.message : '解读失败，请稍后重试');
     }
   }, []);
 
-  const copyAll = async () => {
-    if (!result) return;
+  /** 把某次起名里收藏的名字导出成 Excel */
+  const exportFavorites = async (id: string) => {
+    const entry = history.entries.find(e => e.id === id);
+    if (!entry || !entry.favorites.length) return;
+    setExporting(true);
+    try {
+      const bytes = await buildXlsx(exportSheets(entry));
+      downloadBlob(bytes, exportFilename(entry, entry.favorites.length));
+    } catch (e) {
+      console.error('[qiming export]', e);
+      setError('导出失败：' + (e instanceof Error ? e.message : '浏览器不支持'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const copyAll = async () => {    if (!result) return;
     const lines = result.candidates.map(c =>
       `${c.fullName}（${c.pinyin}）—— ${c.meaning}${c.source ? `　出处：${c.source.collection}·${c.source.title}「${c.source.text}」` : ''}`);
     try { await navigator.clipboard.writeText(lines.join('\n')); } catch { /* 剪贴板不可用时忽略 */ }
@@ -367,8 +386,17 @@ export default function QimingPage() {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                 <span style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--tx-3)' }}>候选名字 · {result.candidates.length} 个</span>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button type="button" style={secondaryButton} onClick={copyAll}>复制全部候选</button>
+                  <button
+                    type="button"
+                    style={{ ...secondaryButton, opacity: favorites.length && !exporting ? 1 : 0.5 }}
+                    onClick={() => currentId && exportFavorites(currentId)}
+                    disabled={!favorites.length || exporting}
+                    title={favorites.length ? '把收藏的名字导出成 Excel（含逐字详情、最宜时辰、已生成的解读）' : '先点名字旁的 ☆ 收藏，再导出'}
+                  >
+                    {exporting ? '正在生成…' : `导出收藏（${favorites.length}）`}
+                  </button>
                   <button type="button" style={{ ...secondaryButton, opacity: loading ? 0.5 : 1 }} onClick={() => runNaming('next')} disabled={loading}>
                     {loading ? '正在推演…' : `换一批${exclude.length ? `（已排除 ${exclude.length} 个）` : ''}`}
                   </button>
@@ -385,7 +413,12 @@ export default function QimingPage() {
                         candidate={c}
                         favorite={favorites.includes(c.fullName)}
                         onToggleFavorite={() => currentId && history.toggleFavorite(currentId, c.fullName)}
-                        onExplain={currentRequest ? (cand, cb) => explainName(currentRequest, cand, cb) : undefined}
+                        onExplain={currentRequest ? (cand, cb) => explainName(currentRequest, cand, {
+                          onDelta: cb.onDelta,
+                          onDone: full => { cb.onDone(full); if (currentId) history.saveExplain(currentId, cand.fullName, full); },
+                          onError: cb.onError,
+                        }) : undefined}
+                        savedExplain={history.entries.find(e => e.id === currentId)?.explains?.[c.fullName]}
                       />
                     ))}
                   </div>

@@ -95,18 +95,22 @@ import type { NamingRequest } from '../../lib/qiming/types';
     `超过 ${MAX_RANGE_DAYS} 天返回 null`,
   );
 
-  // 最宜时辰：用 2027-03-01 ~ 04-15 这段核实过的范围（申酉时首选水，其余首选金）
+  // 最宜时辰：用 2027-03-01 ~ 04-15 这段核实过的范围
+  // （标准扶抑法下：酉时首选水，其余十一个时辰首选金）
   const r2 = summarizeRange({ year: 2027, month: 3, day: 1 }, { year: 2027, month: 4, day: 15 })!;
   const topOf = (h: number) => r2.byShichen[h][0].wx;
-  assert.equal(topOf(8), '水', '申时首选水');
   assert.equal(topOf(9), '水', '酉时首选水');
+  assert.equal(topOf(8), '金', '申时首选金');
   assert.equal(topOf(0), '金', '子时首选金');
   const fits = affinityByShichen(['水', '水'], r2);
   assert.equal(fits[0].score, 100, '水水名字在最宜时辰补益为 100');
-  assert.ok([8, 9].includes(fits[0].shichen), '水水名字最宜申或酉时');
+  assert.equal(fits[0].shichen, 9, '水水名字最宜酉时');
   assert.equal(fits[fits.length - 1].score, 0, '最不宜的时辰补益为 0');
   assert.equal(baziAffinity(['水', '水'], r2), 100, '按最宜时辰计分');
   assert.ok(fits.every((f, i) => i === 0 || fits[i - 1].score >= f.score), '按时辰补益降序');
+  // 强弱三档都有可能出现（不再像简化法那样几乎全是弱或全是中）
+  const allStrengths = Object.values(r2.strengths);
+  assert.ok(r2.strengths.中 > 0, '中和的时辰位存在');
 }
 
 // ─── 网址参数往返// ─── 网址参数往返 ──────────────────────────────────────────

@@ -128,6 +128,20 @@ export interface NamingResult {
   note: string;
 }
 
+// ─── 本地历史 ──────────────────────────────────────────────
+
+/** 一条起名记录：请求、结果、收藏、已生成的解读 */
+export interface NamingHistoryEntry {
+  id: string;
+  savedAt: number;
+  request: NamingRequest;
+  result: NamingResult;
+  /** 收藏的全名 */
+  favorites: string[];
+  /** 已生成的解读正文：名字 → 文本。旧记录没有这个字段，按空对象处理 */
+  explains?: Record<string, string>;
+}
+
 // ─── 语料 ──────────────────────────────────────────────────
 
 export type CorpusCollection = '诗经' | '楚辞' | '唐诗' | '宋词' | '论语' | '道德经';

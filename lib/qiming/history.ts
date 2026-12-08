@@ -4,18 +4,12 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { NamingRequest, NamingResult } from './types';
+import type { NamingHistoryEntry } from './types';
+
+export type { NamingHistoryEntry };
 
 const STORAGE_KEY = 'ziwei_qiming_history';
 const MAX_ENTRIES = 10;
-
-export interface NamingHistoryEntry {
-  id: string;
-  savedAt: number;
-  request: NamingRequest;
-  result: NamingResult;
-  /** 收藏的全名 */
-  favorites: string[];
-}
 
 function readAll(): NamingHistoryEntry[] {
   try {
@@ -41,7 +35,7 @@ export function useNamingHistory() {
 
   const save = useCallback((request: NamingRequest, result: NamingResult): string => {
     const id = Date.now().toString();
-    persist([{ id, savedAt: Date.now(), request, result, favorites: [] }, ...readAll()].slice(0, MAX_ENTRIES));
+    persist([{ id, savedAt: Date.now(), request, result, favorites: [], explains: {} }, ...readAll()].slice(0, MAX_ENTRIES));
     return id;
   }, [persist]);
 
@@ -60,7 +54,12 @@ export function useNamingHistory() {
     persist(readAll().filter(e => e.id !== id));
   }, [persist]);
 
+  /** 记下某个名字的解读正文（流式写完后调用），导出时带上 */
+  const saveExplain = useCallback((id: string, fullName: string, text: string) => {
+    persist(readAll().map(e => (e.id === id ? { ...e, explains: { ...(e.explains ?? {}), [fullName]: text } } : e)));
+  }, [persist]);
+
   const clear = useCallback(() => persist([]), [persist]);
 
-  return { entries, save, toggleFavorite, remove, clear };
+  return { entries, save, toggleFavorite, remove, saveExplain, clear };
 }
