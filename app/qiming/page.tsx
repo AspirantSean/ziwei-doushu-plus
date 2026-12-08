@@ -139,6 +139,7 @@ export default function QimingPage() {
         throw new Error(data?.error || `请求失败（HTTP ${res.status}）`);
       }
       setResult(data);
+      setShowAll(false);
       excludeRef.current = [...excludeRef.current, ...data.candidates.map(c => c.name)];
       setExclude(excludeRef.current);
       if (batch === 'first') {
@@ -210,9 +211,13 @@ export default function QimingPage() {
   const currentRequest = history.entries.find(e => e.id === currentId)?.request;
   // 性别未知时结果带 boy / girl / neutral 标签，分组展示；否则一列到底
   const grouped = !!result && result.candidates.some(c => c.tag !== 'neutral') && result.candidates.some(c => c.tag === 'neutral');
-  const groups = result && grouped
+  // 候选默认只展开前 5 个，其余折叠（Q4）；点「展开全部」看剩下的
+  const [showAll, setShowAll] = useState(false);
+  const groupsFull = result && grouped
     ? TAG_GROUP.map(g => ({ ...g, list: result.candidates.filter(c => c.tag === g.tag) })).filter(g => g.list.length)
     : [{ tag: 'neutral' as NameTag, title: '', list: result?.candidates ?? [] }];
+  const hiddenCount = result ? result.candidates.length - Math.min(result.candidates.length, 5) : 0;
+  const groups = showAll ? groupsFull : groupsFull.map(g => ({ ...g, list: g.list.slice(0, 5) }));
   const ctx = result?.context;
 
   return (
@@ -372,7 +377,19 @@ export default function QimingPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-                <span style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--tx-3)' }}>候选名字 · {result.candidates.length} 个</span>
+                <span style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--tx-3)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  候选名字 · {result.candidates.length} 个
+                  {!showAll && hiddenCount > 0 && (
+                    <button type="button" onClick={() => setShowAll(true)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 11 }}>
+                      还有 {hiddenCount} 个，展开 ▾
+                    </button>
+                  )}
+                  {showAll && hiddenCount > 0 && (
+                    <button type="button" onClick={() => setShowAll(false)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 11 }}>
+                      收起 ▴
+                    </button>
+                  )}
+                </span>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button type="button" style={secondaryButton} onClick={copyAll}>复制全部候选</button>
                   <button
@@ -410,8 +427,7 @@ export default function QimingPage() {
                     ))}
                   </div>
                 </div>
-              ))}
-            </>
+              ))}            </>
           )}
         </div>
 

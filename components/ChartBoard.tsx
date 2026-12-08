@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
 import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
@@ -57,12 +57,15 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
   const [timeView, setTimeView] = useState<TimeView>('mingpan');
   const [liunianYear, setLiunianYear] = useState<number>(new Date().getFullYear());
+  // 选中的大限：默认是现在所在的那个，可以从列表里换；换命盘时重置
+  const [daxianIndex, setDaxianIndex] = useState<number>(chart.currentDaXianIndex);
+  useEffect(() => { setDaxianIndex(chart.currentDaXianIndex); }, [chart]);
 
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
 
   // 计算当前叠加四化数据（大限或流年）
-  const currentDx = chart.daXians[chart.currentDaXianIndex];
+  const currentDx = chart.daXians[daxianIndex] ?? chart.daXians[chart.currentDaXianIndex];
   const overlayData: Record<string, string> = (() => {
     if (timeView === 'daxian' && currentDx) {
       const dxPalace = chart.palaces.find(p => p.branch === currentDx.palaceBranch);
@@ -102,8 +105,10 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         chart={chart}
         view={timeView}
         liunianYear={liunianYear}
+        daxianIndex={daxianIndex}
         onViewChange={setTimeView}
         onYearChange={setLiunianYear}
+        onDaxianChange={setDaxianIndex}
       />
 
       {/* 命盘标题 */}
@@ -139,7 +144,10 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           return (
             <div key={branch} style={{ gridRow: row, gridColumn: col, background: 'var(--t-bg)' }}>
               <PalaceCell
-                palace={palace}
+                // 大限高亮跟着所选的大限走：选中哪个，哪个宫就标成「当前」
+                palace={currentDx && currentDx.palaceBranch === branch
+                  ? { ...palace, isCurrentDaXian: true }
+                  : (palace.isCurrentDaXian ? { ...palace, isCurrentDaXian: false } : palace)}
                 shierShen={{
                   boshi: boshiShenName(chart.lunarInfo.yearStem, chart.birthInfo.gender, branch),
                   jiangQian: jiangQianShenName(shierShenAnchor, branch),
@@ -179,8 +187,9 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             </div>
           </div>
 
-          {chart.currentDaXianIndex >= 0 && (() => {
-            const dx = chart.daXians[chart.currentDaXianIndex];
+          {currentDx && (() => {
+            const dx = currentDx;
+            const isNow = daxianIndex === chart.currentDaXianIndex;
             return (
               <div
                 className="rounded-lg px-3 py-1.5 text-center"
@@ -189,7 +198,9 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                   background: 'color-mix(in srgb, var(--hl-daxian) 7%, transparent)',
                 }}
               >
-                <div className="text-[8px] mb-0.5 tracking-wider" style={{ color: 'var(--hl-daxian)' }}>当前大限</div>
+                <div className="text-[8px] mb-0.5 tracking-wider" style={{ color: 'var(--hl-daxian)' }}>
+                  {timeView === 'daxian' ? (isNow ? '当前大限 · 现在' : '所选大限') : '当前大限'}
+                </div>
                 <div className="text-[12px] font-medium tabular-nums" style={{ color: 'var(--hl-daxian)' }}>{dx.startAge}–{dx.endAge}岁</div>
                 <div className="text-[9px]" style={{ color: 'var(--hl-daxian)', opacity: 0.7 }}>{dx.palaceName}</div>
               </div>

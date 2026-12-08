@@ -33,6 +33,7 @@ const stubRequire = (name: string) => {
   if (name === '@/components/InsightPanel') return { default: InsightPanel };
   if (name === '@/components/TimeNav') return { default: TimeNav };
   if (name === '@/components/BirthForm') return { default: () => null };
+  if (name === '@/lib/ziwei/history') return { useHistory: () => ({ history: [], save: () => {} }) };
   if (name === '@/lib/ziwei/algorithm') return { generateChart };
   return require(name);
 };

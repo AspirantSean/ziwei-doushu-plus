@@ -4,7 +4,8 @@ import BirthForm from '@/components/BirthForm';
 import ChartBoard from '@/components/ChartBoard';
 import InsightPanel from '@/components/InsightPanel';
 import { generateChart } from '@/lib/ziwei/algorithm';
-import { formToBirthInfo, searchParamsToForm } from '@/lib/ziwei/share';
+import { formToBirthInfo, formToSearchParams, searchParamsToForm } from '@/lib/ziwei/share';
+import { useHistory } from '@/lib/ziwei/history';
 import SettingsPanel from '@/components/SettingsPanel';
 import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 
@@ -25,14 +26,18 @@ export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
   const [initial, setInitial] = useState<Partial<import('@/components/BirthForm').BirthFormState> | undefined>(undefined);
+  const [currentForm, setCurrentForm] = useState<import('@/components/BirthForm').BirthFormState | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { history, save } = useHistory();
 
   // 挂载后读网址参数：有完整出生信息就直接起盘，没有则预填表单
   useEffect(() => {
     const form = searchParamsToForm(new URLSearchParams(window.location.search));
     if (!form) return;
     try {
-      const info = formToBirthInfo({ ...form, clockHour: form.clockHour ?? '8', clockMinute: form.clockMinute ?? '0' } as never);
-      setChart(generateChart(info));
+      const full = { ...form, clockHour: form.clockHour ?? '8', clockMinute: form.clockMinute ?? '0' } as import('@/components/BirthForm').BirthFormState;
+      setChart(generateChart(formToBirthInfo(full)));
+      setCurrentForm(full);
     } catch {
       setInitial(form);
     }
@@ -48,7 +53,18 @@ export default function ChartPage() {
           <br />
           （本页为引擎 Demo，完整商业版界面不在开源范围；排盘内核完全开放。）
         </p>
-        <BirthForm initialData={initial} onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
+        <BirthForm
+          initialData={initial}
+          onFormSave={setCurrentForm}
+          onSubmit={(info: BirthInfo) => {
+            setChart(generateChart(info));
+            // 写进网址：这页就能直接分享、刷新也在
+            if (currentForm) {
+              window.history.replaceState(null, '', `/chart?${formToSearchParams(currentForm).toString()}`);
+              save(currentForm);
+            }
+          }}
+        />
       </main>
     );
   }
@@ -67,8 +83,36 @@ export default function ChartPage() {
         >
           ← 重新起盘
         </button>
-        <SettingsPanel />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={async () => {
+              try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 剪贴板不可用 */ }
+            }}
+            style={{ padding: '6px 14px', cursor: 'pointer', border: '1px solid var(--bdr-med)', borderRadius: 8, background: 'transparent', color: copied ? 'var(--ac)' : 'var(--tx-2)', fontSize: 12 }}
+          >
+            {copied ? '✓ 已复制' : '复制分享链接'}
+          </button>
+          <SettingsPanel />
+        </div>
       </div>
+
+      {/* 最近排盘：存在本浏览器 */}
+      {history.length > 0 && (
+        <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--tx-3)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>最近排盘：</span>
+          {history.slice(0, 6).map(e => (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => { window.location.href = `/chart?${formToSearchParams(e.form).toString()}`; }}
+              style={{ fontSize: 11, padding: '3px 10px', borderRadius: 'var(--r-pill)', border: '1px solid var(--bdr)', background: 'transparent', color: 'var(--tx-2)', cursor: 'pointer' }}
+            >
+              {e.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div
         className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]"
