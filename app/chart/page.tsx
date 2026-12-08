@@ -54,7 +54,7 @@ export default function ChartPage() {
 
   // ── 已起盘：命盘 + 解读 ──
   return (
-    <main style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 16px' }}>
+    <main style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 16px' }} className="chart-page-root">
       <button
         type="button"
         onClick={() => { setChart(null); setSelectedPalace(null); }}

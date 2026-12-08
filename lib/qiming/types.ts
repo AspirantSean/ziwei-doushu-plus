@@ -88,7 +88,7 @@ export interface NameCharDetail {
   pinyin: string;
   isPolyphonic: boolean;
   /** 生肖判定，按宝宝的每个生肖各一条 */
-  zodiac: { zodiac: Zodiac; verdict: Verdict; reasons: string[] }[];
+  zodiac: { zodiac: Zodiac; verdict: Verdict; hardTaboo: boolean; reasons: string[] }[];
 }
 
 export interface NameCandidate {

@@ -20,6 +20,7 @@ async function run(): Promise<void> {
   const { splitSurname } = await import('../../lib/qiming/chars');
   const { scanName, findSource } = await import('../../lib/qiming/scan');
   const { buildContext, pickCorpusLines, NamingInputError } = await import('../../lib/qiming/context');
+  const { concentration, BAZI_CONCENTRATION_THRESHOLD, summarizeRange } = await import('../../lib/qiming/bazi');
   const { pickFinal, TARGET_COUNT, UNKNOWN_QUOTA } = await import('../../lib/qiming/generate');
   const { parseNamingResponse, quotaFor } = await import('../../lib/qiming/prompt');
   type CharData = import('../../lib/qiming/types').CharData;
@@ -164,13 +165,30 @@ async function run(): Promise<void> {
   assert.equal(ok('承安', buildContext({ ...baseReq, generationChar: '承' })), true, '字辈相符');
   assert.equal(ok('子安', buildContext({ ...baseReq, generationChar: '承' })), false, '字辈不符');
   // 属马（2026-03，丙午）：忌「田」（下田耕作）、「心/忄」（当肉）、「月」（当肉）、「子」（子午冲）
-  assert.equal(ok('思田', ctxHorse), false, '属马忌「田」与「心」');
-  assert.equal(ok('明哲', ctxHorse), false, '属马忌「月」');
+  // 忌字根分两档：习性层的忌（马忌田/心/月）只扣分不淘汰；地支层的忌（子午冲）才淘汰
+  assert.equal(ok('思田', ctxHorse), true, '属马忌「田」「心」是习性层：不淘汰，只扣分');
+  assert.equal(ok('明哲', ctxHorse), true, '属马忌「月」是习性层：不淘汰，只扣分');
   assert.equal(ok('芳华', ctxHorse), true, '属马宜「艹」');
+  assert.equal(ok('子安', ctxHorse), false, '属马见「子」是子午相冲（地支层）：淘汰');
+  const siTian = scanName('思田', ctxHorse);
+  const fangHua = scanName('芳华', ctxHorse);
+  assert.ok(siTian.ok && fangHua.ok);
+  assert.ok(siTian.candidate.scores.zodiac < fangHua.candidate.scores.zodiac, '习性忌的名字生肖分低于宜的名字');
+  assert.ok(siTian.candidate.chars.some(ch => ch.zodiac.some(z => z.verdict === '忌' && !z.hardTaboo)), '思田的忌标为习性层（hardTaboo=false）');
+  const ziAn = scanName('子安', ctxHorse);
+  assert.ok(!ziAn.ok && /相冲/.test(ziAn.reasons.join('')), '淘汰原因写明是相冲');
+  // 八字集中度：这段范围（2026-03）喜用神集中度不够，八字不计分
+  assert.equal(concentration(ctxHorse.bazi) >= BAZI_CONCENTRATION_THRESHOLD, false, '2026-03 喜用神分散');
+  assert.equal(siTian.candidate.scores.bazi, null, '分散时八字不计分');
+  assert.ok(siTian.candidate.bestHours, '最宜时辰照常标注');
   assert.equal(ok('德华', buildContext({ ...baseReq, useWuge: true })), false, '五格打开后总格 44 不过');
   assert.equal(ok('德华', ctx), true, '五格关闭时同一个名字通过');
+  // 八字计分看集中度：2026-03 分散（38%）不计；2027-03~04 集中（60%）才计
   const withBazi = scanName('芳华', ctxHorse);
-  assert.ok(withBazi.ok && typeof withBazi.candidate.scores.bazi === 'number', '填了范围就有八字参考分');
+  assert.ok(withBazi.ok && withBazi.candidate.scores.bazi === null, '喜用神分散的范围：八字不计分');
+  const ctxConc = buildContext({ ...baseReq, dueStart: '2027-03-01', dueEnd: '2027-04-15' });
+  const concentrated = scanName('芳华', ctxConc);
+  assert.ok(concentrated.ok && typeof concentrated.candidate.scores.bazi === 'number', '喜用神集中的范围：八字计分');
   const noBazi = scanName('芳华', ctx);
   assert.ok(noBazi.ok && noBazi.candidate.scores.bazi === null, '没填范围时八字分为 null');
   // 最宜时辰：填了范围就有；没填为 null
@@ -179,7 +197,9 @@ async function run(): Promise<void> {
     const bh = withBazi.candidate.bestHours;
     assert.ok(bh.hours.every(h => h >= 0 && h <= 11), '时辰编号 0–11');
     assert.ok(bh.score >= 40 || bh.hours.length === 0, '补益不足门槛时不标注');
-    assert.equal(withBazi.candidate.scores.bazi, bh.score, '八字分 = 最宜时辰的补益');
+    if (concentrated.ok && concentrated.candidate.bestHours) {
+      assert.equal(concentrated.candidate.scores.bazi, concentrated.candidate.bestHours.score, '计分时：八字分 = 最宜时辰的补益');
+    }
   }
   assert.ok(noBazi.ok && noBazi.candidate.bestHours === null, '没填范围时 bestHours 为 null');
   const c1 = withBazi.candidate;

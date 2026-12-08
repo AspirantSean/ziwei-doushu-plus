@@ -277,6 +277,23 @@ export function affinityByShichen(nameElements: Element[], summary: BaziSummary)
 }
 
 /**
+ * 范围内喜用神的集中度：首选喜用神占全部时辰位的份额（0–1）。
+ * 集中度高（≥ 0.6）时八字分有参考价值；分散时说明各时辰喜用神各不相同，
+ * 没有一种五行能对范围内所有八字都「补」，这时不计分（scanName 按null 处理，权重分给其它维度）。
+ */
+export const BAZI_CONCENTRATION_THRESHOLD = 0.6;
+
+export function concentration(summary: BaziSummary | null): number {
+  if (!summary || !summary.slots) return 0;
+  return summary.top[0]?.share ?? 0;
+}
+
+/** 集中度够不够格参与排序 */
+export function baziReliable(summary: BaziSummary | null): boolean {
+  return concentration(summary) >= BAZI_CONCENTRATION_THRESHOLD;
+}
+
+/**
  * 名字对喜用神的补益程度（0–100）：取它最宜时辰上的补益——
  * 孩子还没出生，时辰未知，按「生在最合适的时辰」来算，并把那个时辰标注出来。
  */

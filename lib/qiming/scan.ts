@@ -9,7 +9,7 @@
  * 计分（出处 25 / 音律 25 / 生肖 20 / 八字参考 15 / 字形 15；没填预产期范围时
  * 八字参考不计，权重按比例分给其余四项）。「义」不计分，寓意好坏由 AI 用文字说明。
  */
-import { affinityByShichen, baziAffinity, type Element } from './bazi';
+import { affinityByShichen, baziAffinity, baziReliable, type Element } from './bazi';
 import { getChar } from './chars';
 import { CORPUS } from './data/corpus.generated';
 import { findNegativeHomophone, fullNamesSyllables, scorePhonetics } from './phonetics';
@@ -54,17 +54,20 @@ function scoreShape(given: CharData[]): { score: number; notes: string[] } {
   return { score: Math.max(0, score), notes };
 }
 
-function zodiacScore(given: CharData[], zodiacs: Zodiac[]): { score: number; details: NameCharDetail['zodiac'][] } {
+function zodiacScore(given: CharData[], zodiacs: Zodiac[]): { score: number; details: NameCharDetail['zodiac'][]; hardTaboo: NameCharDetail['zodiac'][number] | null } {
   const perChar = given.map(d => {
     const j = zodiacs.map(z => {
       const r = judgeChar(z, d.c, d.roots);
-      return { zodiac: z, verdict: r.verdict, reasons: [...r.xi, ...r.ji, ...r.mixed].map(h => `${h.root}（${h.cat}）：${h.why}`) };
+      return { zodiac: z, verdict: r.verdict, hardTaboo: r.hardTaboo, reasons: [...r.xi, ...r.ji, ...r.mixed].map(h => `${h.root}（${h.cat}）：${h.why}`) };
     });
     return j;
   });
-  if (!zodiacs.length) return { score: 65, details: perChar };
+  const hard = perChar.flat().find(j => j.hardTaboo) ?? null;
+  if (!zodiacs.length) return { score: 65, details: perChar, hardTaboo: null };
+  // 习性层的忌不淘汰，只扣分：按命中数每字 -20（一个忌字根的 verdictPoints 已是 30，这里再补一点让同是「忌」的也有区分）
   const points = perChar.flat().map(j => verdictPoints(j.verdict));
-  return { score: points.reduce((a, b) => a + b, 0) / points.length, details: perChar };
+  const habitPenalty = perChar.flat().filter(j => j.verdict === '忌' && !j.hardTaboo).length * 8;
+  return { score: Math.max(0, points.reduce((a, b) => a + b, 0) / points.length - habitPenalty), details: perChar, hardTaboo: hard };
 }
 
 export function scanName(rawName: unknown, ctx: NamingContext): ScanOutcome {
@@ -89,8 +92,8 @@ export function scanName(rawName: unknown, ctx: NamingContext): ScanOutcome {
   }
 
   const zodiac = zodiacScore(given, ctx.zodiacs);
-  const taboo = zodiac.details.flat().find(j => j.verdict === '忌');
-  if (taboo) return fail(`含${taboo.zodiac}生肖的忌字根`);
+  // 只有地支层的忌（相冲、相刑、相害）才硬性淘汰；习性层的忌只扣生肖分
+  if (zodiac.hardTaboo) return fail(`含${zodiac.hardTaboo.zodiac}生肖相冲的字根（${zodiac.hardTaboo.reasons.join('；')}）`);
 
   const syllables = fullNamesSyllables([...ctx.surnameChars, ...given]);
   const homophone = findNegativeHomophone(syllables.plain);
@@ -103,7 +106,10 @@ export function scanName(rawName: unknown, ctx: NamingContext): ScanOutcome {
   const phonetics = scorePhonetics(ctx.surnameChars, given);
   const source = findSource(name);
   const shape = scoreShape(given);
-  const bazi = ctx.bazi ? baziAffinity(given.map(d => d.wx as Element), ctx.bazi) : null;
+  // 八字只在喜用神足够集中时才计分（Q29）：分散时各时辰喜用神各异，没有一种五行能都补上，
+  // 这时不计分、权重按比例分给其它四个维度。最宜时辰照常标注。
+  const baziOn = ctx.bazi ? baziReliable(ctx.bazi) : false;
+  const bazi = ctx.bazi && baziOn ? baziAffinity(given.map(d => d.wx as Element), ctx.bazi) : null;
   // 最宜的时辰：补益并列最高的那些；补益不到 40 分的时辰差别不大，不标注
   const hourFits = ctx.bazi ? affinityByShichen(given.map(d => d.wx as Element), ctx.bazi) : null;
   const bestHours = hourFits && hourFits[0] && hourFits[0].score >= 40

@@ -156,6 +156,12 @@ export interface CharJudgement {
   ji: RuleHit[];
   mixed: RuleHit[];
   own: RuleHit[];
+  /**
+   * 是否命中地支层的忌（子午冲、丑未冲、相刑、相害这类命理上明确相冲的）。
+   * 这类保持硬性淘汰；习性层的忌（牛见肉、马见田）只是扣分——
+   * 它们按字形部件算，「明」含日、「德」含心就被忌，误伤面太大。
+   */
+  hardTaboo: boolean;
 }
 
 const VERDICT_POINTS: Record<Verdict, number> = { 宜: 100, 平: 65, 本命: 65, 参半: 55, 忌: 30 };
@@ -180,7 +186,7 @@ export function judgeChar(zodiac: Zodiac, char: string, roots: string): CharJudg
   else if (sx) verdict = '参半';
   else if (own.length) verdict = '本命';
   else verdict = '平';
-  return { char, verdict, xi, ji, mixed, own };
+  return { char, verdict, xi, ji, mixed, own, hardTaboo: ji.some(h => h.hard) };
 }
 
 export const verdictPoints = (v: Verdict) => VERDICT_POINTS[v];
