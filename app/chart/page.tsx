@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BirthForm from '@/components/BirthForm';
 import ChartBoard from '@/components/ChartBoard';
 import InsightPanel from '@/components/InsightPanel';
 import { generateChart } from '@/lib/ziwei/algorithm';
+import { formToBirthInfo, searchParamsToForm } from '@/lib/ziwei/share';
 import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 
 /**
@@ -12,6 +13,9 @@ import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
  * 这是一个最小可运行示例：用本仓库的排盘引擎 generateChart() 配合基础 UI
  * 组件，渲染一张完整紫微命盘 + 基础解读，并支持本命 / 大限 / 流年切换。
  *
+ * 网址带出生参数时（如 /chart?y=1990&m=1&d=1&h=4&g=m，键名见 share.ts）自动起盘，
+ * 方便从别的页面带参跳转或分享排盘链接。
+ *
  * 说明：线上商业版的完整交互界面（重设计的新 UI、AI 流式解读、合盘、分享
  * 卡片等）不在开源范围内；但排盘内核——安星算法、四化、格局识别、古籍库——
  * 完全开放（见 lib/ziwei/*），可自由二次开发出你自己的界面。
@@ -19,6 +23,19 @@ import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 export default function ChartPage() {
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [selectedPalace, setSelectedPalace] = useState<Palace | null>(null);
+  const [initial, setInitial] = useState<Partial<import('@/components/BirthForm').BirthFormState> | undefined>(undefined);
+
+  // 挂载后读网址参数：有完整出生信息就直接起盘，没有则预填表单
+  useEffect(() => {
+    const form = searchParamsToForm(new URLSearchParams(window.location.search));
+    if (!form) return;
+    try {
+      const info = formToBirthInfo({ ...form, clockHour: form.clockHour ?? '8', clockMinute: form.clockMinute ?? '0' } as never);
+      setChart(generateChart(info));
+    } catch {
+      setInitial(form);
+    }
+  }, []);
 
   // ── 未起盘：展示出生信息表单 ──
   if (!chart) {
@@ -30,7 +47,7 @@ export default function ChartPage() {
           <br />
           （本页为引擎 Demo，完整商业版界面不在开源范围；排盘内核完全开放。）
         </p>
-        <BirthForm onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
+        <BirthForm initialData={initial} onSubmit={(info: BirthInfo) => setChart(generateChart(info))} />
       </main>
     );
   }

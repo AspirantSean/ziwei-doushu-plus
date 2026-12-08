@@ -26,11 +26,9 @@ interface PalaceCellProps {
   onSiHuaClick?: (starName: string, siHua: string) => void;
 }
 
-const SIHUA_STYLES: Record<string, string> = {
-  '禄': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  '权': 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-  '科': 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
-  '忌': 'text-red-400 bg-red-500/10 border-red-500/30',
+/** 四化徽标：颜色来自主题变量（--sihua-*），明暗各一套，不再写死 Tailwind 色 */
+const SIHUA_VAR: Record<string, string> = {
+  '禄': '--sihua-lu', '权': '--sihua-quan', '科': '--sihua-ke', '忌': '--sihua-ji',
 };
 
 const SiHuaBadge = ({
@@ -44,14 +42,19 @@ const SiHuaBadge = ({
   label?: string;
   onClick?: (e: React.MouseEvent) => void;
 }) => {
+  const v = SIHUA_VAR[siHua] ?? '--t-faint';
   return (
     <span
       className={clsx(
         'inline-flex items-center text-[8px] px-1 rounded-full border leading-none py-px font-bold ml-1 flex-shrink-0',
-        SIHUA_STYLES[siHua],
         overlay && 'border-dashed opacity-80',
         onClick && 'cursor-pointer hover:opacity-100',
       )}
+      style={{
+        color: `var(${v})`,
+        background: `color-mix(in srgb, var(${v}) 12%, transparent)`,
+        borderColor: `color-mix(in srgb, var(${v}) 35%, transparent)`,
+      }}
       onClick={onClick}
     >
       {overlay && label && <span className="mr-px opacity-70">{label}</span>}
@@ -82,30 +85,28 @@ export default function PalaceCell({
       style={{
         minHeight: '90px',
         background: isCurrentDaXian
-          ? 'rgba(147,51,234,0.08)'
+          ? 'color-mix(in srgb, var(--hl-daxian) 10%, var(--t-bg))'
           : isSelected
-          ? 'rgba(37,99,235,0.18)'
+          ? 'color-mix(in srgb, var(--hl-select) 16%, var(--t-bg))'
           : isSanFang
-          ? 'rgba(37,99,235,0.09)'
+          ? 'color-mix(in srgb, var(--hl-sanfang) 8%, var(--t-bg))'
           : isMingGong
-          ? 'rgba(212,168,67,0.04)'
+          ? 'color-mix(in srgb, var(--hl-ming) 6%, var(--t-bg))'
           : 'var(--t-bg)',
         boxShadow: isCurrentDaXian
-          ? 'inset 3px 0 0 rgba(147,51,234,0.5)'
+          ? 'inset 3px 0 0 color-mix(in srgb, var(--hl-daxian) 55%, transparent)'
           : isSelected
-          ? 'inset 0 0 0 1.5px rgba(37,99,235,0.7)'
+          ? 'inset 0 0 0 1.5px color-mix(in srgb, var(--hl-select) 70%, transparent)'
           : isSanFang
-          ? 'inset 0 0 0 1px rgba(37,99,235,0.4)'
+          ? 'inset 0 0 0 1px color-mix(in srgb, var(--hl-sanfang) 35%, transparent)'
           : 'none',
       }}
     >
       {/* 大限年龄 */}
       {daXianAge && (
-        <div className={clsx(
-          'absolute top-1 right-1 text-[9px] font-mono tabular-nums',
-          isCurrentDaXian ? 'text-purple-400' : ''
-        )}
-          style={!isCurrentDaXian ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}
+        <div
+          className="absolute top-1 right-1 text-[9px] font-mono tabular-nums"
+          style={{ color: isCurrentDaXian ? 'var(--hl-daxian)' : 'var(--t-faint)', opacity: isCurrentDaXian ? 1 : 0.75 }}
         >
           {daXianAge[0]}–{daXianAge[1]}
         </div>
@@ -113,18 +114,17 @@ export default function PalaceCell({
 
       {/* 宫名行 */}
       <div className="flex items-center gap-1 mb-0.5 pr-8">
-        <span className={clsx('text-[10px] font-medium tracking-wide',
-          isMingGong ? 'text-amber-500' : isShenGong ? 'text-sky-500' : ''
-        )}
-          style={!isMingGong && !isShenGong ? { color: 'var(--t-faint)' } : undefined}
+        <span
+          className="text-[10px] font-medium tracking-wide"
+          style={{ color: isMingGong ? 'var(--hl-ming)' : isShenGong ? 'var(--hl-shen)' : 'var(--t-faint)' }}
         >
           {name}
         </span>
         {isMingGong && (
-          <span className="text-[7px] text-amber-500/80 border border-amber-500/30 px-0.5 rounded leading-tight">命</span>
+          <span className="text-[7px] px-0.5 rounded leading-tight" style={{ color: 'var(--hl-ming)', border: '1px solid color-mix(in srgb, var(--hl-ming) 35%, transparent)' }}>命</span>
         )}
         {isShenGong && (
-          <span className="text-[7px] text-sky-500/80 border border-sky-500/30 px-0.5 rounded leading-tight">身</span>
+          <span className="text-[7px] px-0.5 rounded leading-tight" style={{ color: 'var(--hl-shen)', border: '1px solid color-mix(in srgb, var(--hl-shen) 35%, transparent)' }}>身</span>
         )}
       </div>
 
@@ -144,10 +144,10 @@ export default function PalaceCell({
               className="flex items-center"
               onClick={e => { e.stopPropagation(); onStarClick?.(star); }}
             >
-              <span className={clsx(
-                'text-[13px] leading-tight font-bold tracking-tight cursor-pointer hover:brightness-125 transition-all',
-                star.brightness === 'bright' ? 'text-amber-300' : star.brightness === 'dim' ? 'text-amber-700/80' : 'text-amber-500',
-              )}>
+              <span
+                className="text-[13px] leading-tight font-bold tracking-tight cursor-pointer transition-all"
+                style={{ color: star.brightness === 'dim' ? 'var(--star-major-dim)' : 'var(--star-major)' }}
+              >
                 {star.name}
               </span>
               {star.siHua && <SiHuaBadge siHua={star.siHua} />}
@@ -173,7 +173,7 @@ export default function PalaceCell({
           {luckyStars.map(s => {
             const overlaySiHua = overlayStarSiHua?.[s.name];
             return (
-              <span key={s.name} className="inline-flex items-center text-[9px] text-sky-500/70 leading-tight">
+              <span key={s.name} className="inline-flex items-center text-[9px] leading-tight" style={{ color: 'var(--star-lucky)' }}>
                 {s.name}
                 {s.siHua && <SiHuaBadge siHua={s.siHua} />}
                 {overlaySiHua && (
@@ -197,7 +197,7 @@ export default function PalaceCell({
       {shaStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
           {shaStars.map(s => (
-            <span key={s.name} className="text-[9px] text-red-500/60 leading-tight">
+            <span key={s.name} className="text-[9px] leading-tight" style={{ color: 'var(--star-sha)' }}>
               {s.name}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
             </span>
           ))}
@@ -208,7 +208,7 @@ export default function PalaceCell({
       {minorStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
           {minorStars.map(s => (
-            <span key={s.name} className="text-[9px] leading-tight" style={{ color: 'var(--t-faint)', opacity: 0.75 }}>
+            <span key={s.name} className="text-[9px] leading-tight" style={{ color: 'var(--star-minor)' }}>
               {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
             </span>
           ))}
@@ -221,7 +221,7 @@ export default function PalaceCell({
           className="flex flex-col items-start mt-1 pt-0.5 text-[8px] leading-tight"
           style={{ borderTop: '1px dashed var(--t-border)', color: 'var(--t-faint)' }}
         >
-          <span data-shier-shen="boshi" className="text-violet-500/70">{shierShen.boshi}</span>
+          <span data-shier-shen="boshi" style={{ color: 'var(--hl-daxian)' }}>{shierShen.boshi}</span>
           <span data-shier-shen="jiangQian">{shierShen.jiangQian}</span>
           <span data-shier-shen="suiQian">{shierShen.suiQian}</span>
         </div>

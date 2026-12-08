@@ -28,7 +28,7 @@ const stubRequire = (name: string) => {
   if (name === 'react') return { ...React, useState: (initial: unknown) => {
     const i = stateIndex++;
     return [i < state.length ? state[i] : typeof initial === 'function' ? initial() : initial, () => {}];
-  } };
+  }, useEffect: () => {} }; // 只渲染首帧；effect（读网址参数）不在服务端渲染里跑
   if (name === '@/components/ChartBoard') return { default: ChartBoard };
   if (name === '@/components/InsightPanel') return { default: InsightPanel };
   if (name === '@/components/TimeNav') return { default: TimeNav };

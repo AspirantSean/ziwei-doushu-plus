@@ -49,6 +49,36 @@
   --bg-card: #FFFFFF;
   --bg-page: #fbf6e8;
 
+  /* ─── 排盘界面语义色（亮色）───
+     组件里通过 var(--t-*) 引用；此前这组变量一直没定义，宫位底色透明、星曜颜色写死不随主题。
+     原则：一屏只用三种强调——墨金（主星/高亮）、青灰（吉星/身宫）、赭红（煞星/忌），
+     其余靠明暗层级区分，不再每种星曜一种饱和色。 */
+  --t-bg:      #FFFFFF;
+  --t-surface: #F7F5EF;
+  --t-card:    #FFFFFF;
+  --t-border:  rgba(60,45,10,0.12);
+  --t-text:    #1A1A18;
+  --t-text1:   #2A2A26;
+  --t-text2:   #52524C;
+  --t-faint:   #8E8A80;
+  --t-gold:    #A8801F;
+
+  /* 星曜与四化：颜色只表达「类别」，深浅只表达「亮度」，不叠加更多色相 */
+  --star-major:      #9A6B12;   /* 主星：墨金 */
+  --star-major-dim:  #B5924A;   /* 主星落陷：淡一档 */
+  --star-lucky:      #3F6E8C;   /* 吉星：青灰 */
+  --star-sha:        #A44A3F;   /* 煞星：赭红 */
+  --star-minor:      #8E8A80;   /* 杂曜：与弱文字同 */
+  --sihua-lu:        #2D7A4A;
+  --sihua-quan:      #1A56A8;
+  --sihua-ke:        #8A7018;
+  --sihua-ji:        #A83228;
+  --hl-ming:         #A8801F;   /* 命宫 */
+  --hl-shen:         #3F6E8C;   /* 身宫 */
+  --hl-daxian:       #6B4FA0;   /* 当前大限 */
+  --hl-select:       #2F5FA8;   /* 选中 */
+  --hl-sanfang:      #2F5FA8;   /* 三方四正 */
+
   /* 圆角 */
   --r-xs:  4px;
   --r-sm:  8px;
@@ -60,15 +90,16 @@
 
 /* ─── 暗色模式 Token 覆盖 ──────────────────────────────── */
 [data-theme="dark"] {
-  --bg-0: #020810;
-  --bg-1: #0a1020;
-  --bg-2: #141e30;
+  /* 底色用深蓝灰而非纯黑：长时间看盘不刺眼 */
+  --bg-0: #0A1020;
+  --bg-1: #0E1526;
+  --bg-2: #172034;
   --bg-inv: #f0ede8;
 
-  --tx-0: #e8eef6;
-  --tx-1: #dce4f0;
-  --tx-2: #9db0d0;
-  --tx-3: #6a7a96;
+  --tx-0: #E6ECF5;
+  --tx-1: #D5DEEB;
+  --tx-2: #A5B4CC;
+  --tx-3: #76869F;
   --tx-inv: #0d0d0b;
   --tx-inv2: rgba(13,13,11,0.65);
 
@@ -87,7 +118,34 @@
   --sh-lg: 0 12px 40px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.4);
 
   --bg-card: rgba(255,255,255,0.04);
-  --bg-page: #020810;
+  --bg-page: #0A1020;
+
+  /* ─── 排盘界面语义色（暗色）───
+     底色不用纯黑而是深蓝灰，降低与文字的硬对比；主星仍用墨金但压低饱和，不再刺眼 */
+  --t-bg:      #0E1524;
+  --t-surface: #121B2E;
+  --t-card:    rgba(255,255,255,0.04);
+  --t-border:  rgba(200,215,240,0.10);
+  --t-text:    #E6ECF5;
+  --t-text1:   #D5DEEB;
+  --t-text2:   #A5B4CC;
+  --t-faint:   #6F7F9A;
+  --t-gold:    #D2A94A;
+
+  --star-major:      #E0B65A;
+  --star-major-dim:  #A88A4C;
+  --star-lucky:      #7FB3D5;
+  --star-sha:        #D98074;
+  --star-minor:      #7C8BA6;
+  --sihua-lu:        #5DBE85;
+  --sihua-quan:      #6FA3E8;
+  --sihua-ke:        #C9AC4A;
+  --sihua-ji:        #E0685C;
+  --hl-ming:         #D2A94A;
+  --hl-shen:         #7FB3D5;
+  --hl-daxian:       #A98BE8;
+  --hl-select:       #5B8DEF;
+  --hl-sanfang:      #5B8DEF;
 }
 
 /* ─── 全局基础 ───────────────────────────────────────────── */

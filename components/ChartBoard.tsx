@@ -174,7 +174,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             <div className="text-[9px] tracking-[0.3em] font-medium" style={{ color: 'var(--t-gold)' }}>紫微斗数</div>
             <div className="text-[10px] space-y-0.5" style={{ color: 'var(--t-faint)' }}>
               <div>命宫 <span style={{ color: 'var(--t-gold)', opacity: 0.7 }}>{BRANCHES[chart.mingGongBranch]}</span></div>
-              <div>身宫 <span className="text-sky-500/70">{BRANCHES[chart.shenGongBranch]}</span></div>
+              <div>身宫 <span style={{ color: 'var(--hl-shen)' }}>{BRANCHES[chart.shenGongBranch]}</span></div>
               <div className="text-[9px]" style={{ color: 'var(--t-gold)', opacity: 0.75 }}>{chart.wuxingJuName}</div>
             </div>
           </div>
@@ -182,11 +182,16 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           {chart.currentDaXianIndex >= 0 && (() => {
             const dx = chart.daXians[chart.currentDaXianIndex];
             return (
-              <div className="border border-purple-500/30 rounded-lg px-3 py-1.5 text-center"
-                style={{ background: 'rgba(147,51,234,0.06)' }}>
-                <div className="text-[8px] text-purple-500/80 mb-0.5 tracking-wider">当前大限</div>
-                <div className="text-[12px] text-purple-400 font-medium tabular-nums">{dx.startAge}–{dx.endAge}岁</div>
-                <div className="text-[9px] text-purple-500/60">{dx.palaceName}</div>
+              <div
+                className="rounded-lg px-3 py-1.5 text-center"
+                style={{
+                  border: '1px solid color-mix(in srgb, var(--hl-daxian) 30%, transparent)',
+                  background: 'color-mix(in srgb, var(--hl-daxian) 7%, transparent)',
+                }}
+              >
+                <div className="text-[8px] mb-0.5 tracking-wider" style={{ color: 'var(--hl-daxian)' }}>当前大限</div>
+                <div className="text-[12px] font-medium tabular-nums" style={{ color: 'var(--hl-daxian)' }}>{dx.startAge}–{dx.endAge}岁</div>
+                <div className="text-[9px]" style={{ color: 'var(--hl-daxian)', opacity: 0.7 }}>{dx.palaceName}</div>
               </div>
             );
           })()}
@@ -281,14 +286,21 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         transition={{ delay: 0.7 }}
         className="mt-3 flex items-center justify-center gap-2 text-[9px] flex-wrap"
       >
-        {[
-          { h: '化禄', c: 'text-emerald-500 border-emerald-500/30' },
-          { h: '化权', c: 'text-blue-500 border-blue-500/30' },
-          { h: '化科', c: 'text-yellow-500 border-yellow-500/30' },
-          { h: '化忌', c: 'text-red-500 border-red-500/30' },
-        ].map(({ h, c }) => (
-          <span key={h} className={`border px-1.5 py-0.5 rounded-full font-medium ${c}`}>{h}</span>
-        ))}
+        {(['lu', 'quan', 'ke', 'ji'] as const).map(k => {
+          const h = '化' + { lu: '禄', quan: '权', ke: '科', ji: '忌' }[k];
+          return (
+            <span
+              key={h}
+              className="border px-1.5 py-0.5 rounded-full font-medium"
+              style={{
+                color: `var(--sihua-${k})`,
+                borderColor: `color-mix(in srgb, var(--sihua-${k}) 35%, transparent)`,
+              }}
+            >
+              {h}
+            </span>
+          );
+        })}
         <span className="px-1.5 py-0.5 rounded-full" style={{ color: 'var(--t-faint)', border: '1px solid var(--t-border)' }}>
           点击宫位看三方四正
         </span>
