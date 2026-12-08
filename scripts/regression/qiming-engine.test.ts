@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { relationsBetween, summarizeRelations, judgeChar, ZODIAC_RULES, ZODIAC_LIST } from '../../lib/qiming/zodiac';
-import { analyzeDay, summarizeRange, baziAffinity, MAX_RANGE_DAYS } from '../../lib/qiming/bazi';
+import { analyzeDay, analyzeHour, summarizeRange, baziAffinity, affinityByShichen, MAX_RANGE_DAYS } from '../../lib/qiming/bazi';
 import { namingRequestToParams, paramsToNamingRequest } from '../../lib/qiming/share';
 import type { NamingRequest } from '../../lib/qiming/types';
 
@@ -65,11 +65,29 @@ import type { NamingRequest } from '../../lib/qiming/types';
   assert.ok(d.yong.length >= 1 && d.yong.length <= 2);
   assert.equal(analyzeDay({ year: 2027, month: 13, day: 40 })?.date ?? null, null, '非法日期返回 null');
 
-  const r = summarizeRange({ year: 2027, month: 2, day: 1 }, { year: 2027, month: 2, day: 28 });
-  assert.ok(r && r.days === 28, '二月 28 天逐日推算');
+  // 时辰：同一天的时柱随时辰变化，晚子时按次日排盘
+  const h0 = analyzeHour({ year: 2027, month: 3, day: 1 }, 0);
+  const h11 = analyzeHour({ year: 2027, month: 3, day: 1 }, 11);
+  assert.ok(h0 && h11, '能按时辰分析');
+  assert.equal(h0.shichen, 0);
+  assert.equal(h0.dayMaster, h11.dayMaster, '同一天不同时辰，日主不变');
+  assert.equal(analyzeHour({ year: 2027, month: 3, day: 1 }, 12), null, '非法时辰返回 null');
+  const d0 = analyzeDay({ year: 2027, month: 3, day: 1 });
+  assert.equal(d0?.shichen, null, '按日汇总不带时辰');
+
+  const r = summarizeRange({ year: 2027, month: 2, day: 1 }, { year: 2027, month: 2, day: 28 })!;
+  assert.equal(r.days, 28, '二月 28 天');
+  assert.equal(r.slots, 28 * 12, '每天 × 十二时辰 = 336 个时辰位');
   const total = r.top.reduce((a, t) => a + t.count, 0);
-  assert.equal(total, 28, '首选喜用神计数之和等于天数');
+  assert.equal(total, 336, '首选喜用神计数之和等于时辰位总数');
   assert.ok(r.top.every((t, i) => i === 0 || r.top[i - 1].count >= t.count), '按频次降序');
+  assert.equal(r.byShichen.length, 12, '十二个时辰各一份分布');
+  assert.equal(r.affinity.length, 12, '补益矩阵十二行');
+  for (let h = 0; h < 12; h++) {
+    assert.equal(r.byShichen[h].reduce((a, t) => a + t.count, 0), 28, `时辰 ${h} 的计数等于天数`);
+    const max = Math.max(...Object.values(r.affinity[h]));
+    assert.equal(max, 100, `时辰 ${h} 的首选喜用神补益为 100`);
+  }
   assert.equal(summarizeRange({ year: 2027, month: 3, day: 1 }, { year: 2027, month: 2, day: 1 }), null, '结束早于开始');
   assert.equal(
     summarizeRange({ year: 2027, month: 1, day: 1 }, { year: 2027, month: 5, day: 1 }),
@@ -77,13 +95,21 @@ import type { NamingRequest } from '../../lib/qiming/types';
     `超过 ${MAX_RANGE_DAYS} 天返回 null`,
   );
 
-  const aff = baziAffinity(['木', '火'], r);
-  const first = r.top[0].wx;
-  assert.equal(typeof aff, 'number');
-  assert.equal(baziAffinity([first, first], r), 100, '两字都是首选喜用神得满分');
+  // 最宜时辰：用 2027-03-01 ~ 04-15 这段核实过的范围（申酉时首选水，其余首选金）
+  const r2 = summarizeRange({ year: 2027, month: 3, day: 1 }, { year: 2027, month: 4, day: 15 })!;
+  const topOf = (h: number) => r2.byShichen[h][0].wx;
+  assert.equal(topOf(8), '水', '申时首选水');
+  assert.equal(topOf(9), '水', '酉时首选水');
+  assert.equal(topOf(0), '金', '子时首选金');
+  const fits = affinityByShichen(['水', '水'], r2);
+  assert.equal(fits[0].score, 100, '水水名字在最宜时辰补益为 100');
+  assert.ok([8, 9].includes(fits[0].shichen), '水水名字最宜申或酉时');
+  assert.equal(fits[fits.length - 1].score, 0, '最不宜的时辰补益为 0');
+  assert.equal(baziAffinity(['水', '水'], r2), 100, '按最宜时辰计分');
+  assert.ok(fits.every((f, i) => i === 0 || fits[i - 1].score >= f.score), '按时辰补益降序');
 }
 
-// ─── 网址参数往返 ──────────────────────────────────────────
+// ─── 网址参数往返// ─── 网址参数往返 ──────────────────────────────────────────
 {
   const base = {
     name: '张伟', year: '1990', month: '1', day: '1', clockHour: '8', clockMinute: '0', unknownTime: false,

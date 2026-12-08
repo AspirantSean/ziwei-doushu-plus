@@ -45,17 +45,38 @@ export interface DayAnalysis {
   yong: Element[];
   /** 日主偏强 / 偏弱 / 平衡 */
   strength: '强' | '弱' | '中';
+  /** 时辰（0–11，子=0）；按日汇总时为 null */
+  shichen: number | null;
 }
 
-/** 某一天的日主与喜用神 */
+/** 某一天的日主与喜用神（不含时柱；用于按日汇总） */
 export function analyzeDay(date: Ymd): DayAnalysis | null {
+  return analyze(date, null);
+}
+
+export const SHICHEN_NAMES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'] as const;
+export type Shichen = typeof SHICHEN_NAMES[number];
+
+/**
+ * 某一天某个时辰的日主与喜用神，时柱算全（时干 + 时支）。
+ * 时辰取该时辰的中点时刻：子 0:30、丑 1:30 …… 亥 21:30。
+ * 晚子时（23:00–23:59）按次日排盘，日柱会进位——那是「次日的子时」，属于另一天，这里不重复算。
+ */
+export function analyzeHour(date: Ymd, shichenIndex: number): DayAnalysis | null {
+  if (shichenIndex < 0 || shichenIndex > 11) return null;
+  return analyze(date, shichenIndex);
+}
+
+function analyze(date: Ymd, shichenIndex: number | null): DayAnalysis | null {
   try {
     const lunar = Solar.fromYmd(date.year, date.month, date.day).getLunar();
-    const ec = Solar.fromYmdHms(date.year, date.month, date.day, 12, 0, 0).getLunar().getEightChar();
+    const hour = shichenIndex === null ? 12 : shichenIndex * 2 + 0.5;
+    const ec = Solar.fromYmdHms(date.year, date.month, date.day, Math.floor(hour), hour % 1 ? 30 : 0, 0).getLunar().getEightChar();
     const yearGZ = ec.getYear();
     const monthGZ = ec.getMonth();
     const dayGan = lunar.getDayGan();
     const dayZhi = lunar.getDayZhi();
+    const timeGZ = shichenIndex === null ? null : ec.getTime();
     const dayMaster = elementOfStem(dayGan);
     if (!dayMaster || !yearGZ || !monthGZ) return null;
 
@@ -67,6 +88,11 @@ export function analyzeDay(date: Ymd): DayAnalysis | null {
       [elementOfBranch(monthGZ[1]), 3],
       [elementOfBranch(dayZhi), 1],
     ];
+    // 时柱：时干、时支各计 1
+    if (timeGZ) {
+      weighted.push([elementOfStem(timeGZ[0]), 1]);
+      weighted.push([elementOfBranch(timeGZ[1]), 1]);
+    }
     const presence: Record<Element, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
     for (const [el, w] of weighted) if (el) presence[el] += w;
 
@@ -94,6 +120,7 @@ export function analyzeDay(date: Ymd): DayAnalysis | null {
       dayMaster,
       yong,
       strength,
+      shichen: shichenIndex,
     };
   } catch {
     return null;
@@ -108,24 +135,36 @@ export interface ElementShare {
 
 export interface BaziSummary {
   days: number;
-  /** 各天首选喜用神的频次，从高到低 */
+  /** 各「日 × 时辰」首选喜用神的频次，从高到低 */
   top: ElementShare[];
-  /** 各天日主五行的频次，从高到低 */
+  /** 各「日 × 时辰」日主五行的频次，从高到低 */
   dayMasters: ElementShare[];
-  /** 日主偏强 / 偏弱 / 平衡的天数 */
+  /** 日主偏强 / 偏弱 / 平衡的个数 */
   strengths: Record<DayAnalysis['strength'], number>;
+  /** 展开的「日 × 时辰」总数 */
+  slots: number;
+  /** 每个时辰首选喜用神的分布（下标 = 时辰 0–11）。时辰不同，喜用神可能不同 */
+  byShichen: ElementShare[][];
+  /**
+   * 补益矩阵 [时辰][五行] = 0–100：在该时辰出生时，名字的这个五行能补多少。
+   * 每个时辰内按首选喜用神的份额排序：份额最高的记 100，其余按相对份额折算、且次选封顶 50——
+   * 这样「最宜时辰」的满格补益是 100，星级门槛才有区分度；份额的绝对值（喜用神本身的不确定性）
+   * 通过 byShichen 暴露给界面说明。
+   */
+  affinity: Record<Element, number>[];
 }
 
-function shares(counter: Partial<Record<Element, number>>, days: number): ElementShare[] {
+function shares(counter: Partial<Record<Element, number>>, n: number): ElementShare[] {
   return (Object.entries(counter) as [Element, number][])
-    .map(([wx, count]) => ({ wx, count, share: days ? count / days : 0 }))
+    .map(([wx, count]) => ({ wx, count, share: n ? count / n : 0 }))
     .sort((a, b) => b.count - a.count);
 }
 
 export const MAX_RANGE_DAYS = 120;
 
 /**
- * 逐日推算一段日期范围并汇总。范围非法或超出上限时返回 null。
+ * 逐「日 × 时辰」推算一段日期范围并汇总。范围非法或超出上限时返回 null。
+ * 时辰完全未知，十二个等概率，所以不像按日那样取「最常见的」，而是把每个时辰单独汇总。
  */
 export function summarizeRange(start: Ymd, end: Ymd): BaziSummary | null {
   const s = Date.UTC(start.year, start.month - 1, start.day);
@@ -138,27 +177,74 @@ export function summarizeRange(start: Ymd, end: Ymd): BaziSummary | null {
   const yongCount: Partial<Record<Element, number>> = {};
   const masterCount: Partial<Record<Element, number>> = {};
   const strengths = { 强: 0, 弱: 0, 中: 0 };
-  let counted = 0;
+  const perShichen: Partial<Record<Element, number>>[] = Array.from({ length: 12 }, () => ({}));
+  const perShichenN = new Array<number>(12).fill(0);
+  let slots = 0;
+
   for (let i = 0; i < days; i++) {
     const d = new Date(s + i * dayMs);
-    const a = analyzeDay({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
-    if (!a) continue;
-    counted++;
-    yongCount[a.yong[0]] = (yongCount[a.yong[0]] ?? 0) + 1;
-    masterCount[a.dayMaster] = (masterCount[a.dayMaster] ?? 0) + 1;
-    strengths[a.strength]++;
+    const date = { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+    for (let h = 0; h < 12; h++) {
+      const a = analyzeHour(date, h);
+      if (!a) continue;
+      slots++;
+      perShichenN[h]++;
+      yongCount[a.yong[0]] = (yongCount[a.yong[0]] ?? 0) + 1;
+      masterCount[a.dayMaster] = (masterCount[a.dayMaster] ?? 0) + 1;
+      strengths[a.strength]++;
+      perShichen[h][a.yong[0]] = (perShichen[h][a.yong[0]] ?? 0) + 1;
+    }
   }
-  if (!counted) return null;
-  return { days: counted, top: shares(yongCount, counted), dayMasters: shares(masterCount, counted), strengths };
+  if (!slots) return null;
+
+  // 补益矩阵：每个时辰内，首选喜用神记 100，次选按相对份额折算且封顶 50，其余 0
+  const affinity = perShichenN.map((n, h) => {
+    const row = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 } as Record<Element, number>;
+    if (!n) return row;
+    const sorted = shares(perShichen[h], n);
+    const topShare = sorted[0]?.share ?? 0;
+    sorted.forEach((s2, rank) => {
+      if (rank === 0) row[s2.wx] = 100;
+      else if (rank === 1 && topShare > 0) row[s2.wx] = Math.min(50, Math.round(50 * s2.share / topShare));
+    });
+    return row;
+  });
+
+  return {
+    days, slots,
+    top: shares(yongCount, slots),
+    dayMasters: shares(masterCount, slots),
+    strengths,
+    byShichen: perShichen.map((c, h) => shares(c, perShichenN[h])),
+    affinity,
+  };
+}
+
+export interface HourFit {
+  /** 时辰 0–11 */
+  shichen: number;
+  /** 名字五行在该时辰的补益（0–100） */
+  score: number;
 }
 
 /**
- * 名字对喜用神的补益程度（0–100）：每字 100 分（首选喜用）、50 分（次选）、0 分，取平均。
+ * 名字在各时辰的补益，从高到低。分数相同按传统上更常见的时辰顺序排。
+ * 这就是「这个名字最宜哪个时辰」的答案。
+ */
+export function affinityByShichen(nameElements: Element[], summary: BaziSummary): HourFit[] {
+  if (!nameElements.length) return [];
+  return summary.affinity
+    .map((row, shichen) => ({
+      shichen,
+      score: Math.round(nameElements.reduce<number>((a, el) => a + (row[el] ?? 0), 0) / nameElements.length),
+    }))
+    .sort((a, b) => b.score - a.score || a.shichen - b.shichen);
+}
+
+/**
+ * 名字对喜用神的补益程度（0–100）：取它最宜时辰上的补益——
+ * 孩子还没出生，时辰未知，按「生在最合适的时辰」来算，并把那个时辰标注出来。
  */
 export function baziAffinity(nameElements: Element[], summary: BaziSummary): number {
-  if (!nameElements.length) return 0;
-  const first = summary.top[0]?.wx;
-  const second = summary.top[1]?.wx;
-  const per = nameElements.map(el => (el === first ? 100 : el === second ? 50 : 0));
-  return per.reduce<number>((a, b) => a + b, 0) / per.length;
+  return affinityByShichen(nameElements, summary)[0]?.score ?? 0;
 }

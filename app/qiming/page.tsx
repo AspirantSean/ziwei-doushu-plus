@@ -22,6 +22,7 @@ const TAG_GROUP: { tag: NameTag; title: string }[] = [
   { tag: 'neutral', title: '男女通用' },
 ];
 const REL_LABEL: Record<string, string> = { 合: '相合', 冲: '相冲', 刑: '相刑', 害: '相害', 平: '无明显刑冲' };
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
 const isFormReady = (f: BirthFormState | null): boolean =>
   !!(f && f.year && f.month && f.day && f.gender && (f.unknownTime || (f.clockHour !== '' && f.clockMinute !== '')));
@@ -332,17 +333,22 @@ export default function QimingPage() {
                     宝宝生肖：<b style={{ color: 'var(--tx-0)' }}>{ctx.zodiacs.length ? ctx.zodiacs.join(' / ') : '未填预产期范围'}</b>
                     {ctx.zodiacs.length > 0 && <span style={{ color: 'var(--tx-3)' }}>（按预产期范围推算）</span>}
                   </div>
-                  <div>
+                  <div style={{ gridColumn: '1 / -1' }}>
                     {ctx.bazi ? (
                       <>
-                        喜用神参考：
-                        {ctx.bazi.top.slice(0, 2).map((t, i) => (
-                          <span key={t.wx}>
-                            {i > 0 && '、'}
-                            <b style={{ color: 'var(--tx-0)' }}>{t.wx} {Math.round(t.share * 100)}%</b>
-                          </span>
-                        ))}
-                        <span style={{ color: 'var(--tx-3)' }}>（简化扶抑法逐日估算，出生后需复核）</span>
+                        <span style={{ color: 'var(--tx-3)' }}>喜用神参考（按范围内每天 × 十二时辰逐个估算）：</span>
+                        <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', marginTop: 6, verticalAlign: 'top' }}>
+                          {ctx.bazi.byShichen.map((row, h) => {
+                            const t = row[0];
+                            if (!t) return null;
+                            return (
+                              <span key={h} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 'var(--r-pill)', background: 'var(--bg-2)', color: 'var(--tx-2)' }}>
+                                {SHICHEN[h]}时 <b style={{ color: 'var(--tx-0)' }}>{t.wx}</b>
+                              </span>
+                            );
+                          })}
+                        </span>
+                        <span style={{ color: 'var(--tx-3)' }}>（简化扶抑法，时柱按时干时支全算；出生后需按实际时辰复核）</span>
                       </>
                     ) : '喜用神参考：未填预产期范围，未计八字'}
                   </div>

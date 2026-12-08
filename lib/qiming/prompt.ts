@@ -18,6 +18,7 @@ const LABEL: Record<NameStyle, string> = { shijing: '诗经楚辞', tangsong: '�
 const GENDER_LABEL = { boy: '男孩', girl: '女孩', unknown: '还不知道' } as const;
 
 const nameCharSet = new Set(Object.values(NAME_CHARS_BY_ELEMENT).flat().map(d => d.c));
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
 /** 一句语料里能入名的字（去重、保序），给 AI 标出可取的字 */
 function usableCharsIn(line: CorpusLine): string {
@@ -104,8 +105,10 @@ export function buildNamingMessages(ctx: NamingContext, quota: Quota, exclude: s
     for (const z of ctx.zodiacs) lines.push(zodiacGuide(z));
   }
   if (ctx.bazi) {
-    const top = ctx.bazi.top.slice(0, 2).map(t => `${t.wx}（约 ${Math.round(t.share * 100)}% 的日子）`).join('、');
-    lines.push(`【八字喜用神（按预产期范围逐日估算，仅供参考）】名字用字的五行宜补：${top}`);
+    // 时辰不同，喜用神可能不同：把每个时辰的首选告诉 AI，让它取的字尽量在多数时辰都补得上
+    const top = ctx.bazi.top.slice(0, 2).map(t => `${t.wx}（约 ${Math.round(t.share * 100)}% 的时辰位）`).join('、');
+    const byHour = ctx.bazi.byShichen.map((row, h) => `${SHICHEN[h]}时${row[0]?.wx ?? '—'}`).join('　');
+    lines.push(`【八字喜用神（按预产期范围内每天 × 十二时辰逐个估算，仅供参考）】整体最常见：${top}。各时辰的首选喜用神：${byHour}。名字用字的五行优先取整体最常见的，其次是能在较多时辰补上的。`);
   }
   if (ctx.parents.length) {
     const rel = ctx.parents

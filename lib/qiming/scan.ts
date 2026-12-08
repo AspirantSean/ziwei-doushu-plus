@@ -9,7 +9,7 @@
  * 计分（出处 25 / 音律 25 / 生肖 20 / 八字参考 15 / 字形 15；没填预产期范围时
  * 八字参考不计，权重按比例分给其余四项）。「义」不计分，寓意好坏由 AI 用文字说明。
  */
-import { baziAffinity, type Element } from './bazi';
+import { affinityByShichen, baziAffinity, type Element } from './bazi';
 import { getChar } from './chars';
 import { CORPUS } from './data/corpus.generated';
 import { findNegativeHomophone, fullNamesSyllables, scorePhonetics } from './phonetics';
@@ -104,6 +104,15 @@ export function scanName(rawName: unknown, ctx: NamingContext): ScanOutcome {
   const source = findSource(name);
   const shape = scoreShape(given);
   const bazi = ctx.bazi ? baziAffinity(given.map(d => d.wx as Element), ctx.bazi) : null;
+  // 最宜的时辰：补益并列最高的那些；补益不到 40 分的时辰差别不大，不标注
+  const hourFits = ctx.bazi ? affinityByShichen(given.map(d => d.wx as Element), ctx.bazi) : null;
+  const bestHours = hourFits && hourFits[0] && hourFits[0].score >= 40
+    ? {
+        hours: hourFits.filter(f => f.score === hourFits[0].score).map(f => f.shichen),
+        score: hourFits[0].score,
+        second: hourFits.filter(f => f.score < hourFits[0].score && f.score >= 40).slice(0, 2).map(f => f.shichen),
+      }
+    : hourFits ? { hours: [], score: hourFits[0]?.score ?? 0, second: [] } : null;
 
   const dims: Record<Dimension, number | null> = {
     source: source ? (source.match === 'contiguous' ? 100 : 80) : 0,
@@ -146,6 +155,7 @@ export function scanName(rawName: unknown, ctx: NamingContext): ScanOutcome {
       source,
       stars,
       scores: { source: dims.source as number, phonetics: dims.phonetics as number, zodiac: dims.zodiac as number, bazi, shape: dims.shape as number, total: Math.round(total * 10) / 10 },
+      bestHours,
       notes: [...phonetics.notes, ...shape.notes],
       chars: details,
       wuge,

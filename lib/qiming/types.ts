@@ -101,6 +101,11 @@ export interface NameCandidate {
   source: (CorpusLine & { match: 'contiguous' | 'chars' }) | null;
   stars: number;
   scores: { source: number; phonetics: number; zodiac: number; bazi: number | null; shape: number; total: number };
+  /**
+   * 最宜的出生时辰（按喜用神补益）。没填预产期范围时为 null。
+   * 补益不足门槛时 hours 为空数组，表示「各时辰差别不大」。
+   */
+  bestHours: { hours: number[]; score: number; second: number[] } | null;
   notes: string[];
   chars: NameCharDetail[];
   wuge: WugeResult | null;

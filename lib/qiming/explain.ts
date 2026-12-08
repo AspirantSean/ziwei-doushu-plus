@@ -8,6 +8,8 @@ import type { ChatMessage } from '@/lib/ai/deepseek';
 import { CORPUS } from './data/corpus.generated';
 import type { NamingContext, NameCandidate } from './types';
 
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
 /** 从语料里找出处所在篇目的全部已收录句子，给模型讲原文背景用 */
 function siblingLines(c: NameCandidate): string[] {
   if (!c.source) return [];
@@ -53,9 +55,12 @@ export function buildExplainMessages(ctx: NamingContext, c: NameCandidate): Chat
   // 宝宝与家庭
   if (ctx.zodiacs.length) facts.push(`【宝宝生肖】${ctx.zodiacs.join('、')}（按预产期范围推算）`);
   if (ctx.bazi) {
-    const top = ctx.bazi.top.slice(0, 2).map(t => `${t.wx}（约 ${Math.round(t.share * 100)}% 的日子）`).join('、');
+    const top = ctx.bazi.top.slice(0, 2).map(t => `${t.wx}（约 ${Math.round(t.share * 100)}% 的时辰位）`).join('、');
     const nameWx = c.chars.map(ch => ch.wx).join('');
-    facts.push(`【八字喜用神（简化估算，仅供参考）】范围内最常见：${top}；这个名字用字的五行为 ${nameWx}；补益得分 ${c.scores.bazi}`);
+    const hours = c.bestHours && c.bestHours.hours.length
+      ? `这个名字最宜的出生时辰：${c.bestHours.hours.map(h => SHICHEN[h] + '时').join('、')}（在该时辰补益最大）${c.bestHours.second.length ? `；次宜 ${c.bestHours.second.map(h => SHICHEN[h] + '时').join('、')}` : ''}`
+      : c.bestHours ? '这个名字在各时辰的补益差别不大，没有特别宜的时辰' : '';
+    facts.push(`【八字喜用神（简化估算，仅供参考）】范围内每天 × 十二时辰逐个推算，整体最常见：${top}；这个名字用字的五行为 ${nameWx}。${hours}`);
   }
   for (const p of ctx.parents) {
     if (p.zodiac) facts.push(`【${p.parent}】属${p.zodiac}，与宝宝${p.label}${p.text ? `（${p.text}）` : ''}`);

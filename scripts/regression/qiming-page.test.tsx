@@ -127,7 +127,7 @@ function loadPage(file: string, stubs: Record<string, unknown>, hooks: Record<st
     notes: ['「子」是多音字'],
     chars: [{ char: '子', kx: 3, bs: 3, wx: '水', rad: '子', st: '独体', def: '古代指儿女', pinyin: 'zǐ / zi', isPolyphonic: true,
       zodiac: [{ zodiac: '马', verdict: '宜', reasons: ['子（水）：三合局'] }] }],
-    wuge: null,
+    wuge: null, bestHours: null,
   };
   const html = renderToStaticMarkup(<NameCard candidate={candidate} favorite={false} onToggleFavorite={() => {}} />);
   const tagArea = html.slice(html.indexOf('★★★★') , html.indexOf('★★★★') + 900);

@@ -173,6 +173,15 @@ async function run(): Promise<void> {
   assert.ok(withBazi.ok && typeof withBazi.candidate.scores.bazi === 'number', '填了范围就有八字参考分');
   const noBazi = scanName('芳华', ctx);
   assert.ok(noBazi.ok && noBazi.candidate.scores.bazi === null, '没填范围时八字分为 null');
+  // 最宜时辰：填了范围就有；没填为 null
+  assert.ok(withBazi.ok && withBazi.candidate.bestHours, '填了预产期范围就标注最宜时辰');
+  if (withBazi.ok && withBazi.candidate.bestHours) {
+    const bh = withBazi.candidate.bestHours;
+    assert.ok(bh.hours.every(h => h >= 0 && h <= 11), '时辰编号 0–11');
+    assert.ok(bh.score >= 40 || bh.hours.length === 0, '补益不足门槛时不标注');
+    assert.equal(withBazi.candidate.scores.bazi, bh.score, '八字分 = 最宜时辰的补益');
+  }
+  assert.ok(noBazi.ok && noBazi.candidate.bestHours === null, '没填范围时 bestHours 为 null');
   const c1 = withBazi.candidate;
   assert.equal(c1.fullName, '张芳华');
   assert.ok(c1.stars >= 1 && c1.stars <= 5);
@@ -183,7 +192,7 @@ async function run(): Promise<void> {
   // ─── 排序挑选 ────────────────────────────────────────────
   const mk = (i: number, total: number, tag: NameCandidate['tag']): NameCandidate => ({
     name: `名${i}`, fullName: `张名${i}`, pinyin: 'ming', tag, meaning: '', source: null, stars: 3,
-    scores: { source: 0, phonetics: 0, zodiac: 0, bazi: null, shape: 0, total }, notes: [], chars: [], wuge: null,
+    scores: { source: 0, phonetics: 0, zodiac: 0, bazi: null, shape: 0, total }, notes: [], chars: [], wuge: null, bestHours: null,
   });
   const pool: NameCandidate[] = [
     ...Array.from({ length: 9 }, (_, i) => mk(i, 90 - i, 'boy')),

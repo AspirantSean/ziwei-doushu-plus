@@ -7,6 +7,28 @@ const DIMENSION_LABEL: Record<string, string> = {
   source: '出处', phonetics: '音律', zodiac: '生肖', bazi: '八字', shape: '字形',
 };
 const VERDICT_COLOR: Record<string, string> = { 宜: 'var(--ac)', 忌: '#c0392b', 参半: 'var(--tx-2)', 平: 'var(--tx-3)', 本命: 'var(--tx-3)' };
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+/**
+ * 把时辰编号写成给人看的文字。
+ * 超过一半时辰并列时，改说「除 X 外均可」——一长串十个时辰对父母没有信息量；
+ * 否则把连续的时段合并（子时–卯时），不连续的用顿号隔开。
+ */
+function shichenText(hours: number[]): string {
+  if (!hours.length) return '';
+  const sorted = hours.slice().sort((a, b) => a - b);
+  if (sorted.length > 6) {
+    const rest = SHICHEN.map((_, h) => h).filter(h => !sorted.includes(h));
+    return `除${shichenText(rest)}外均可`;
+  }
+  const runs: [number, number][] = [];
+  for (const h of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && h === last[1] + 1) last[1] = h;
+    else runs.push([h, h]);
+  }
+  return runs.map(([a, b]) => (a === b ? `${SHICHEN[a]}时` : `${SHICHEN[a]}时–${SHICHEN[b]}时`)).join('、');
+}
 
 interface Props {
   candidate: NameCandidate;
@@ -123,6 +145,23 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       </div>
 
       <div style={{ fontSize: 13, color: 'var(--tx-2)', lineHeight: 1.7 }}>{c.meaning}</div>
+
+      {/* 最宜的出生时辰：按「日 × 时辰」逐个推算范围内的喜用神，反查这个名字最配哪个时辰 */}
+      {c.bestHours && (
+        <div style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--tx-2)', display: 'flex', gap: 6, alignItems: 'baseline' }}>
+          <span style={{ color: 'var(--tx-3)', flexShrink: 0 }}>最宜时辰</span>
+          {c.bestHours.hours.length ? (
+            <span>
+              <span style={{ color: 'var(--ac)', fontWeight: 600 }}>{shichenText(c.bestHours.hours)}</span>
+              {c.bestHours.second.length > 0 && (
+                <span style={{ color: 'var(--tx-3)' }}>　次宜 {shichenText(c.bestHours.second)}</span>
+              )}
+            </span>
+          ) : (
+            <span style={{ color: 'var(--tx-3)' }}>各时辰差别不大</span>
+          )}
+        </div>
+      )}
 
       {c.source && (
         <div style={{ fontSize: 12, color: 'var(--tx-3)', lineHeight: 1.7, borderLeft: '2px solid var(--ac-bdr)', paddingLeft: 10 }}>
