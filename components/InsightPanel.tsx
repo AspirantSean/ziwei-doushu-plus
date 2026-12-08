@@ -192,7 +192,7 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
         if (sectionMatch) {
           return (
             <div key={i} className="pt-3 pb-0.5 first:pt-0">
-              <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--t-gold)' }}>
+              <span className="text-[14px] font-semibold tracking-wide" style={{ color: 'var(--t-gold)' }}>
                 【{sectionMatch[1]}】
               </span>
             </div>
@@ -201,7 +201,7 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
         if (line.trim() === '') return <div key={i} className="h-1" />;
         const parts = line.split(/\*\*(.+?)\*\*/);
         return (
-          <div key={i} className="text-[11px] leading-relaxed" style={{ color: 'var(--t-text2)' }}>
+          <div key={i} className="text-[15px] leading-[1.85]" style={{ color: 'var(--t-text1)' }}>
             {parts.map((part, j) =>
               j % 2 === 0
                 ? part
@@ -467,7 +467,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
   };
 
   return (
-    <div className="flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass">
+    <div className="flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass [@media(max-width:639px)]:h-auto [@media(max-width:639px)]:min-h-[22rem]">
 
       {/* ── Topic buttons ── */}
       <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--t-border)' }}>
@@ -479,11 +479,12 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                 key={t.key}
                 onClick={() => handleTopicClick(t.key)}
                 disabled={loading}
-                className="py-1.5 text-[10px] font-medium rounded-lg transition-all duration-150 disabled:opacity-40"
+                className="min-h-[44px] px-1 py-1.5 text-[14px] font-medium rounded-full transition-all duration-150 disabled:opacity-40"
                 style={{
-                  background: isActive ? 'rgba(212,168,67,0.12)' : 'transparent',
-                  border: `1px solid ${isActive ? 'rgba(212,168,67,0.3)' : 'var(--t-border)'}`,
-                  color: isActive ? 'var(--t-gold)' : 'var(--t-faint)',
+                  background: isActive ? 'var(--ac-bg)' : 'transparent',
+                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'transparent'}`,
+                  color: isActive ? 'var(--ac)' : 'var(--t-text2)',
+                  cursor: 'pointer',
                 }}
               >
                 {t.label}
@@ -494,7 +495,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
         {/* 解读是自动生成的，这里常驻一行告知数据去向 */}
         <div className="mt-1.5 px-0.5" style={{ fontSize: 9, lineHeight: 1.5, color: 'var(--t-faint)' }}>
           解读由 DeepSeek 生成，命盘会发送给它。
-          <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--t-gold)', opacity: 0.85, textDecoration: 'underline', textUnderlineOffset: 2 }}>隐私政策</a>
+          <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--ac)', textDecoration: 'underline', textUnderlineOffset: 2 }}>隐私政策</a>
         </div>
       </div>
 
@@ -505,7 +506,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <div className="text-4xl mb-3" style={{ color: 'var(--t-gold)', opacity: 0.1 }}>✦</div>
-            <p className="text-[10px] animate-pulse" style={{ color: 'var(--t-faint)' }}>命格解读生成中…</p>
+            <p className="text-[14px] animate-pulse" style={{ color: 'var(--t-faint)' }}>命格解读生成中…</p>
           </div>
         )}
 
@@ -524,17 +525,17 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                   style={{ border: '1px solid rgba(200,70,60,0.45)', background: 'rgba(200,70,60,0.08)' }}
                   role="alert"
                 >
-                  <span style={{ color: '#c8463c', fontSize: 14, lineHeight: 1.4 }}>!</span>
+                  <span style={{ color: 'var(--sihua-ji)', fontSize: 14, lineHeight: 1.4 }}>!</span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-medium mb-0.5" style={{ color: '#c8463c' }}>解读暂不可用</div>
-                    <div className="text-[11px] leading-relaxed" style={{ color: 'var(--t-text2)' }}>{msg.error.reason}</div>
+                    <div className="text-[14px] font-medium mb-0.5" style={{ color: 'var(--sihua-ji)' }}>解读暂不可用</div>
+                    <div className="text-[14px] leading-relaxed" style={{ color: 'var(--t-text2)' }}>{msg.error.reason}</div>
                     {msg.error.retry && (
                       <button
                         type="button"
                         onClick={() => retry(msg)}
                         disabled={loading}
-                        className="mt-2 text-[11px] px-3 py-1 rounded-lg transition-all disabled:opacity-40"
-                        style={{ border: '1px solid rgba(200,70,60,0.5)', color: '#c8463c', background: 'transparent', cursor: 'pointer' }}
+                        className="btn-secondary"
+                        style={{ marginTop: 8 }}
                       >
                         重试
                       </button>
@@ -553,7 +554,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                   className="flex justify-end"
                 >
                   <div
-                    className="max-w-[85%] rounded-xl px-3 py-2 text-[11px]"
+                    className="max-w-[85%] rounded-xl px-3 py-2 text-[14px]"
                     style={{
                       background: 'rgba(212,168,67,0.08)',
                       border: '1px solid rgba(212,168,67,0.18)',
@@ -575,7 +576,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                 animate={{ opacity: 1, y: 0 }}
               >
                 <div
-                  className="text-[9px] tracking-widest mb-2 flex items-center gap-1.5"
+                  className="text-[14px] tracking-widest mb-2 flex items-center gap-1.5"
                   style={{ color: 'var(--t-faint)' }}
                 >
                   <span style={{ color: 'var(--t-gold)', opacity: 0.4 }}>✦</span>
@@ -590,15 +591,17 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
 
       {/* ── Input ── */}
       <div className="flex-shrink-0 px-3 pb-3 pt-2" style={{ borderTop: '1px solid var(--t-border)' }}>
+        <label htmlFor="insight-followup" style={{ display: 'block', fontSize: 13, color: 'var(--t-faint)', marginBottom: 6 }}>继续追问</label>
         <div className="flex gap-2">
           <input
             type="text"
+            id="insight-followup"
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
             placeholder="继续追问，如：今年适合换工作吗？"
             disabled={loading}
-            className="flex-1 rounded-lg px-3 py-2 text-[11px] focus:outline-none transition-colors"
+            className="flex-1 min-h-[44px] rounded-full px-3 py-2 text-[14px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ac)]"
             style={{
               background: 'var(--t-card)',
               border: '1px solid var(--t-border)',
@@ -608,12 +611,8 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
           <button
             onClick={handleSend}
             disabled={loading || !input.trim()}
-            className="px-3 py-2 rounded-lg text-[11px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{
-              background: 'rgba(212,168,67,0.15)',
-              border: '1px solid rgba(212,168,67,0.25)',
-              color: 'var(--t-gold)',
-            }}
+            className="btn-primary"
+            style={{ padding: '0 28px' }}
           >
             {loading ? '…' : '追问'}
           </button>

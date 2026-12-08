@@ -6,7 +6,7 @@ const TAG_LABEL: Record<NameTag, string> = { boy: '男孩名', girl: '女孩名'
 const DIMENSION_LABEL: Record<string, string> = {
   source: '出处', phonetics: '音律', zodiac: '生肖', bazi: '八字', shape: '字形',
 };
-const VERDICT_COLOR: Record<string, string> = { 宜: 'var(--ac)', 忌: '#c0392b', 参半: 'var(--tx-2)', 平: 'var(--tx-3)', 本命: 'var(--tx-3)' };
+const VERDICT_COLOR: Record<string, string> = { 宜: 'var(--ac)', 忌: 'var(--sihua-ji)', 参半: 'var(--tx-2)', 平: 'var(--tx-3)', 本命: 'var(--tx-3)' };
 const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
 /**
@@ -43,7 +43,13 @@ interface Props {
 const pct = (n: number | null) => (n === null ? '—' : n >= 85 ? '优' : n >= 65 ? '良' : n >= 45 ? '中' : '弱');
 
 const pillStyle = (tone: string = 'var(--tx-2)', bg: string = 'var(--bg-2)'): CSSProperties => ({
-  fontSize: 11, padding: '2px 8px', borderRadius: 'var(--r-pill)', color: tone, background: bg, whiteSpace: 'nowrap',
+  fontSize: 13, padding: '2px 8px', borderRadius: 'var(--r-pill)', color: tone, background: bg, whiteSpace: 'nowrap',
+});
+
+/** 卡片上的动作按钮（复制 / 解读分析）：与 .btn-secondary 同一外观，44px 高，手机上够点 */
+const actionBtn = (tone: string = 'var(--ac)', bg: string = 'transparent'): CSSProperties => ({
+  fontSize: 14, fontWeight: 500, lineHeight: 1.3, minHeight: 44, padding: '8px 16px', borderRadius: 'var(--r-pill)',
+  color: tone, background: bg, border: `1px solid ${tone}`, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit',
 });
 
 /** 小标签。文字是必填 prop，避免写出没有内容的标签 */
@@ -60,15 +66,15 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
         if (section) {
           return (
             <div key={i} style={{ paddingTop: i === 0 ? 0 : 12, paddingBottom: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>【{section[1]}】</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>【{section[1]}】</span>
             </div>
           );
         }
         if (line.trim() === '') return <div key={i} style={{ height: 4 }} />;
         const parts = line.split(/\*\*(.+?)\*\*/);
         return (
-          <div key={i} style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--tx-2)' }}>
-            {parts.map((part, j) => j % 2 === 0 ? part : <strong key={j} style={{ fontWeight: 500, color: 'var(--tx-0)' }}>{part}</strong>)}
+          <div key={i} style={{ fontSize: 15, lineHeight: 1.8, color: 'var(--tx-1)' }}>
+            {parts.map((part, j) => j % 2 === 0 ? part : <strong key={j} style={{ fontWeight: 600, color: 'var(--tx-0)' }}>{part}</strong>)}
           </div>
         );
       })}
@@ -114,28 +120,30 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       background: 'var(--bg-card)', border: '1px solid var(--bdr)', borderRadius: 'var(--r-lg)',
       padding: 18, display: 'flex', flexDirection: 'column', gap: 10,
     }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--tx-0)', letterSpacing: '0.08em', lineHeight: 1.2 }}>
             {c.fullName}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--tx-3)', marginTop: 2 }}>{c.pinyin}</div>
+          <div style={{ fontSize: 14, color: 'var(--tx-3)', marginTop: 2 }}>{c.pinyin}</div>
         </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button type="button" onClick={onToggleFavorite} title={favorite ? '取消收藏' : '收藏'} style={{ fontSize: 18, cursor: 'pointer', background: 'none', border: 'none', color: favorite ? 'var(--ac)' : 'var(--tx-3)', padding: 0 }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            aria-label={favorite ? `取消收藏 ${c.fullName}` : `收藏 ${c.fullName}`}
+            title={favorite ? '取消收藏' : '收藏'}
+            style={{ fontSize: 22, lineHeight: 1, cursor: 'pointer', background: 'none', border: '1px solid transparent', color: favorite ? 'var(--ac)' : 'var(--tx-2)', width: 44, height: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--r-pill)', padding: 0 }}
+          >
             {favorite ? '★' : '☆'}
           </button>
-          <button type="button" onClick={copy} style={{ ...pillStyle('var(--ac)', 'var(--ac-bg)'), cursor: 'pointer', border: 'none' }}>复制</button>
+          <button type="button" onClick={copy} style={actionBtn()}>复制</button>
           {onExplain && (
             <button
               type="button"
               onClick={startExplain}
               disabled={explain?.status === 'loading'}
-              style={{
-                ...pillStyle(explain ? 'var(--ac)' : 'var(--tx-0)', explain ? 'var(--ac-bg)' : 'var(--bg-2)'),
-                cursor: explain?.status === 'loading' ? 'not-allowed' : 'pointer', border: 'none',
-                opacity: explain?.status === 'loading' ? 0.6 : 1,
-              }}
+              style={actionBtn('var(--ac)', explain ? 'var(--ac-bg)' : 'transparent')}
             >
               {explain?.status === 'loading' ? '解读中…' : explain?.status === 'done' ? '重新解读' : '解读分析'}
             </button>
@@ -144,15 +152,15 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       </div>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ color: 'var(--ac)', fontSize: 13, letterSpacing: 2 }} aria-label={`${c.stars} 星`}>{'★'.repeat(c.stars)}{'☆'.repeat(5 - c.stars)}</span>
+        <span style={{ color: 'var(--ac)', fontSize: 14, letterSpacing: 2 }} aria-label={`${c.stars} 星`}>{'★'.repeat(c.stars)}{'☆'.repeat(5 - c.stars)}</span>
         <Pill text={TAG_LABEL[c.tag]} />
       </div>
 
-      <div style={{ fontSize: 13, color: 'var(--tx-2)', lineHeight: 1.7 }}>{c.meaning}</div>
+      <div style={{ fontSize: 15, color: 'var(--tx-1)', lineHeight: 1.75 }}>{c.meaning}</div>
 
       {/* 最宜的出生时辰：按「日 × 时辰」逐个推算范围内的喜用神，反查这个名字最配哪个时辰 */}
       {c.bestHours && (
-        <div style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--tx-2)', display: 'flex', gap: 6, alignItems: 'baseline' }}>
+        <div style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--tx-2)', display: 'flex', gap: 6, alignItems: 'baseline' }}>
           <span style={{ color: 'var(--tx-3)', flexShrink: 0 }}>最宜时辰</span>
           {c.bestHours.hours.length ? (
             <span>
@@ -168,9 +176,9 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       )}
 
       {c.source && (
-        <div style={{ fontSize: 12, color: 'var(--tx-3)', lineHeight: 1.7, borderLeft: '2px solid var(--ac-bdr)', paddingLeft: 10 }}>
+        <div style={{ fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.7, borderLeft: '2px solid var(--ac)', paddingLeft: 10 }}>
           {c.source.collection}·{c.source.title}{c.source.author ? `·${c.source.author}` : ''}：「{c.source.text}」
-          <span style={{ marginLeft: 6, opacity: 0.7 }}>{c.source.match === 'contiguous' ? '名字连着出自此句' : '名字各字均见于此句'}</span>
+          <span style={{ marginLeft: 6, color: 'var(--tx-3)' }}>{c.source.match === 'contiguous' ? '名字连着出自此句' : '名字各字均见于此句'}</span>
         </div>
       )}
 
@@ -181,11 +189,11 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
           const tone = v >= 85 ? 'var(--ac)' : v >= 65 ? 'var(--tx-2)' : 'var(--tx-3)';
           return <Pill key={k} text={`${DIMENSION_LABEL[k]} ${pct(v)}`} tone={tone} />;
         })}
-        {c.wuge && <Pill text={c.wuge.ok ? '五格 吉' : '五格 不吉'} tone={c.wuge.ok ? 'var(--ac)' : '#c0392b'} />}
+        {c.wuge && <Pill text={c.wuge.ok ? '五格 吉' : '五格 不吉'} tone={c.wuge.ok ? 'var(--ac)' : 'var(--sihua-ji)'} />}
       </div>
 
       {c.notes.length > 0 && (
-        <div style={{ fontSize: 11, color: 'var(--tx-3)', lineHeight: 1.6 }}>
+        <div style={{ fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.65 }}>
           {c.notes.map((n, i) => <div key={i}>· {n}</div>)}
         </div>
       )}
@@ -194,11 +202,11 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       {explain && (
         <div ref={explainRef} style={{ borderTop: '1px solid var(--bdr)', paddingTop: 14, marginTop: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontSize: 11, letterSpacing: '0.2em', color: 'var(--tx-3)' }}>解读分析</span>
-            <button type="button" onClick={() => setExplain(undefined)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, color: 'var(--tx-3)' }}>收起</button>
+            <span style={{ fontSize: 13, letterSpacing: '0.2em', color: 'var(--tx-3)' }}>解读分析</span>
+            <button type="button" onClick={() => setExplain(undefined)} style={{ background: 'none', border: 'none', padding: 10, margin: -10, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', color: 'var(--ac)' }}>收起</button>
           </div>
           {explain.status === 'error' ? (
-            <div style={{ fontSize: 12, color: '#c0392b', lineHeight: 1.7 }}>{explain.error}</div>
+            <div style={{ fontSize: 14, color: 'var(--sihua-ji)', lineHeight: 1.7 }}>{explain.error}</div>
           ) : (
             <AiContent text={explain.text} streaming={explain.status === 'loading'} />
           )}
@@ -206,7 +214,7 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       )}
 
       {!explain && (
-        <button type="button" onClick={() => setOpen(o => !o)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, color: 'var(--ac)' }}>
+        <button type="button" onClick={() => setOpen(o => !o)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', minHeight: 36, padding: '6px 0', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', color: 'var(--ac)' }}>
           {open ? '收起逐字说明 ▴' : '逐字说明 ▾'}
         </button>
       )}
@@ -216,7 +224,7 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
           {c.chars.map(ch => (
             <div key={ch.char} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12 }}>
               <div style={{ fontSize: 28, color: 'var(--tx-0)', fontWeight: 600 }}>{ch.char}</div>
-              <div style={{ fontSize: 12, color: 'var(--tx-2)', lineHeight: 1.8 }}>
+              <div style={{ fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.8 }}>
                 <div>读音 {ch.pinyin}{ch.isPolyphonic ? '（多音字）' : ''}　五行 {ch.wx}　部首 {ch.rad}　{ch.st || '结构未收录'}</div>
                 <div>康熙笔画 {ch.kx}　简体笔画 {ch.bs}{c.wuge ? '' : '（五格未开启，仅作参考）'}</div>
                 {ch.def && <div style={{ color: 'var(--tx-3)' }}>释义：{ch.def}</div>}
@@ -231,7 +239,7 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
             </div>
           ))}
           {c.wuge && (
-            <div style={{ fontSize: 12, color: 'var(--tx-2)', lineHeight: 1.8 }}>
+            <div style={{ fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.8 }}>
               五格：天格 {c.wuge.grids.tian}（{c.wuge.levels.tian}）　人格 {c.wuge.grids.ren}（{c.wuge.levels.ren}）　地格 {c.wuge.grids.di}（{c.wuge.levels.di}）　外格 {c.wuge.grids.wai}（{c.wuge.levels.wai}）　总格 {c.wuge.grids.zong}（{c.wuge.levels.zong}）　三才 {c.wuge.sancai.combo}（{c.wuge.sancai.level}）
             </div>
           )}

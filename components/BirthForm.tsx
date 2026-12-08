@@ -160,8 +160,8 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     border: `1px solid ${inputBorder}`,
     color: inputClr,
     borderRadius: 'var(--r-md)',
-    padding: '10px 14px',
-    fontSize: '13px',
+    padding: '12px 14px',
+    fontSize: '15px',
     width: '100%',
     outline: 'none',
     transition: 'border-color 0.2s',
@@ -178,7 +178,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -4, height: 0 }}
             transition={{ duration: 0.18 }}
-            style={{ color: errorClr, fontSize: '11px', marginTop: '4px' }}
+            style={{ color: errorClr, fontSize: '14px', marginTop: '4px' }}
           >
             ✕ {msg}
           </motion.p>
@@ -192,13 +192,13 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
   return (
     <motion.form
       onSubmit={handleSubmit}
-      initial={{ opacity: 0, y: 20 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
       style={{ background: bg, border: `1px solid ${border}`, borderRadius: 'var(--r-xl)', padding: '28px' }}
     >
       {/* 标题 */}
-      <h3 style={{ color: goldText, fontSize: '12px', letterSpacing: '0.4em', textAlign: 'center', marginBottom: '20px', fontWeight: 500 }}>
+      <h3 style={{ color: goldText, fontSize: '14px', letterSpacing: '0.4em', textAlign: 'center', marginBottom: '20px', fontWeight: 500 }}>
         ── 输入生辰八字 ──
       </h3>
 
@@ -216,8 +216,9 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 姓名 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>姓名（可选）</label>
+        <label htmlFor="bf-name" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>姓名（可选）</label>
         <input
+          id="bf-name"
           type="text"
           placeholder="请输入姓名"
           value={form.name}
@@ -230,10 +231,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 出生日期 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生日期（公历）</label>
+        <label htmlFor="bf-year" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>出生日期（公历）</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
           <div>
             <select
+              id="bf-year"
               value={form.year}
               onChange={e => { setForm({ ...form, year: e.target.value }); setTouched(t => ({ ...t, year: true })); }}
               style={showErr('year') && errors.year ? errorInputStyle : inputStyle}
@@ -248,6 +250,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
           <div>
             <select
+              id="bf-month"
               value={form.month}
               onChange={e => { setForm({ ...form, month: e.target.value }); setTouched(t => ({ ...t, month: true })); }}
               style={showErr('month') && errors.month ? errorInputStyle : inputStyle}
@@ -262,6 +265,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
           <div>
             <select
+              id="bf-day"
               value={form.day}
               onChange={e => { setForm({ ...form, day: e.target.value }); setTouched(t => ({ ...t, day: true })); }}
               style={showErr('day') && errors.day ? errorInputStyle : inputStyle}
@@ -279,9 +283,10 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 出生地点 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生地点（用于真太阳时校正）</label>
+        <label htmlFor="bf-province" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>出生地点（用于真太阳时校正）</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <select
+            id="bf-province"
             value={form.province}
             onChange={e => handleProvince(e.target.value)}
             style={inputStyle}
@@ -294,6 +299,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             ))}
           </select>
           <select
+            id="bf-city"
             value={form.city}
             onChange={e => handleCity(e.target.value)}
             disabled={!form.province}
@@ -311,20 +317,20 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           {form.province ? (
             <motion.p
               key="location-info"
-              initial={{ opacity: 0 }}
+              initial={false}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '11px', color: 'var(--t-faint)', marginTop: '5px' }}
+              style={{ fontSize: '14px', color: 'var(--t-faint)', marginTop: '5px' }}
             >
               {form.city || '（请选择城市）'} · 经度 {form.longitude.toFixed(1)}°E · 总时差 {offsetMin > 0 ? '+' : ''}{offsetMin} 分钟{solarTime.dateValid ? '（含均时差）' : ''}
             </motion.p>
           ) : (
             <motion.p
               key="location-hint"
-              initial={{ opacity: 0 }}
+              initial={false}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '11px', color: 'var(--t-faint)', marginTop: '5px' }}
+              style={{ fontSize: '14px', color: 'var(--t-faint)', marginTop: '5px' }}
             >
               * 倪海厦批命用真太阳时，建议填写出生地以自动校正时辰
             </motion.p>
@@ -334,10 +340,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 出生时间 ── */}
       <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生时间（北京时间）</label>
+        <label htmlFor="bf-hour" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>出生时间（北京时间）</label>
         <div style={{ borderRadius: 'var(--r-md)', padding: '12px', background: panelBg, border: `1px solid ${panelBorder}`, opacity: form.unknownTime ? 0.45 : 1, pointerEvents: form.unknownTime ? 'none' : 'auto', transition: 'opacity 0.2s' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
             <select
+              id="bf-hour"
               value={form.clockHour}
               onChange={e => setForm({ ...form, clockHour: e.target.value })}
               style={inputStyle}
@@ -347,6 +354,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               ))}
             </select>
             <select
+              id="bf-minute"
               value={form.clockMinute}
               onChange={e => setForm({ ...form, clockMinute: e.target.value })}
               style={inputStyle}
@@ -358,12 +366,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
           {/* 真太阳时结果 */}
           <div style={{ textAlign: 'center', padding: '4px 0' }}>
-            <span style={{ fontSize: '11px', color: 'var(--t-faint)' }}>真太阳时 → </span>
+            <span style={{ fontSize: '14px', color: 'var(--t-faint)' }}>真太阳时 → </span>
             <span style={{ fontSize: '15px', color: goldText, fontWeight: 600, letterSpacing: '0.08em' }}>
               {SHICHEN_NAMES[branch]}时
             </span>
             {shichenInfo && (
-              <span style={{ fontSize: '11px', color: 'var(--t-faint)', marginLeft: '4px' }}>
+              <span style={{ fontSize: '14px', color: 'var(--t-faint)', marginLeft: '4px' }}>
                 （{shichenInfo.range}）
               </span>
             )}
@@ -386,10 +394,10 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             style={{ width: '15px', height: '15px', marginTop: 2, borderRadius: '4px', cursor: 'pointer', accentColor: 'var(--ac)' }}
           />
           <span>
-            <span style={{ display: 'block', fontSize: '12px', color: form.unknownTime ? 'var(--t-text)' : 'var(--t-text2)', fontWeight: 500 }}>
+            <span style={{ display: 'block', fontSize: '14px', color: form.unknownTime ? 'var(--t-text)' : 'var(--t-text2)', fontWeight: 500 }}>
               不知道出生时间
             </span>
-            <span style={{ display: 'block', fontSize: '11px', color: 'var(--t-faint)', lineHeight: 1.6, marginTop: 2 }}>
+            <span style={{ display: 'block', fontSize: '14px', color: 'var(--t-faint)', lineHeight: 1.6, marginTop: 2 }}>
               勾选后按子时（23:00–01:00）起盘。时辰决定命宫、身宫的位置，命盘会与实际有出入；
               能查到出生证明或问到家人的话，建议尽量填上。
             </span>
@@ -399,7 +407,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* ── 性别 ── */}
       <div style={{ marginBottom: '20px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>性别</label>
+        <label style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>性别</label>
         <div style={{ display: 'flex', gap: '10px' }}>
           {(['male', 'female'] as const).map(g => {
             const active = form.gender === g;
@@ -415,7 +423,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                   flex: 1,
                   padding: '11px',
                   borderRadius: 'var(--r-md)',
-                  fontSize: '13px',
+                  fontSize: '14px',
                   fontWeight: 500,
                   border: `1px solid ${active ? accent : inputBorder}`,
                   background: active ? `color-mix(in srgb, ${accent} 12%, transparent)` : inputBg,
@@ -449,8 +457,8 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               alignItems: 'center',
               gap: '8px',
             }}>
-              <span style={{ fontSize: '12px', color: summaryClr }}>✓</span>
-              <span style={{ fontSize: '11px', color: summaryClr, letterSpacing: '0.03em', flex: 1 }}>
+              <span style={{ fontSize: '14px', color: summaryClr }}>✓</span>
+              <span style={{ fontSize: '14px', color: summaryClr, letterSpacing: '0.03em', flex: 1 }}>
                 {summaryText}
               </span>
             </div>
@@ -468,7 +476,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           width: '100%',
           padding: '14px',
           borderRadius: 'var(--r-lg)',
-          fontSize: '13px',
+          fontSize: '14px',
           fontWeight: 600,
           letterSpacing: '0.15em',
           border: 'none',

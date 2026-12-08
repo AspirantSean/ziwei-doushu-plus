@@ -40,9 +40,9 @@ function Form() {
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'var(--bg-0)' }}>
       <form onSubmit={submit} style={{ width: '100%', maxWidth: 380, padding: 28, borderRadius: 16, border: '1px solid var(--bdr)', background: 'var(--bg-card)' }}>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 26, color: 'var(--ac)', opacity: 0.2 }}>✦</div>
+          <div style={{ fontSize: 26, color: 'var(--ac)', opacity: 0.7 }}>✦</div>
           <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: '0.15em', color: 'var(--tx-0)', margin: '8px 0 6px' }}>请输入邀请码</h1>
-          <p style={{ fontSize: 12, color: 'var(--tx-3)', lineHeight: 1.7, margin: 0 }}>本站需要邀请码才能访问。邀请码由站点管理员提供。</p>
+          <p style={{ fontSize: 14, color: 'var(--tx-3)', lineHeight: 1.7, margin: 0 }}>本站需要邀请码才能访问。邀请码由站点管理员提供。</p>
         </div>
         <input
           value={code}
@@ -51,11 +51,11 @@ function Form() {
           autoFocus
           autoComplete="off"
           style={{
-            width: '100%', fontSize: 16, letterSpacing: '0.2em', textAlign: 'center', padding: '10px 12px',
+            width: '100%', fontSize: 16, letterSpacing: '0.2em', textAlign: 'center', minHeight: 52, padding: '12px',
             borderRadius: 10, border: '1px solid var(--bdr-med)', background: 'var(--bg-1)', color: 'var(--tx-0)',
           }}
         />
-        {error && <div role="alert" style={{ fontSize: 12, color: '#c8463c', marginTop: 8 }}>{error}</div>}
+        {error && <div role="alert" style={{ fontSize: 14, color: 'var(--sihua-ji)', marginTop: 8 }}>{error}</div>}
         <button
           type="submit"
           className="btn-primary"
@@ -64,7 +64,7 @@ function Form() {
         >
           {checking ? '验证中…' : '进入'}
         </button>
-        <p style={{ fontSize: 11, color: 'var(--tx-3)', textAlign: 'center', marginTop: 14, marginBottom: 0 }}>
+        <p style={{ fontSize: 13, color: 'var(--tx-3)', textAlign: 'center', marginTop: 14, marginBottom: 0 }}>
           首次输入后一年内不用再输。
         </p>
       </form>

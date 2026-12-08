@@ -129,14 +129,15 @@ export default function SettingsPanel() {
     border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(140,100,20,0.25)'}`,
     borderRadius: 12, ...extra,
   });
-  const label: React.CSSProperties = { fontSize: 11, letterSpacing: '0.25em', color: 'var(--tx-3)', marginBottom: 10 };
+  const label: React.CSSProperties = { fontSize: 13, fontWeight: 500, letterSpacing: '0.15em', color: 'var(--tx-2)', marginBottom: 10 };
+  // 面板里的按钮都是次按钮：描边、44px 高，与 .btn-secondary 同一外观
   const btn: React.CSSProperties = {
-    fontSize: 12, padding: '7px 14px', borderRadius: 'var(--r-pill)', cursor: 'pointer',
-    border: '1px solid var(--ac-bdr)', background: 'var(--ac-bg)', color: 'var(--ac)',
+    fontSize: 14, fontWeight: 500, lineHeight: 1.3, minHeight: 44, padding: '8px 16px', borderRadius: 'var(--r-pill)', cursor: 'pointer', fontFamily: 'inherit',
+    border: '1px solid var(--ac)', background: 'transparent', color: 'var(--ac)',
   };
   const input: React.CSSProperties = {
-    fontSize: 13, padding: '8px 10px', borderRadius: 'var(--r-sm)', width: '100%',
-    border: '1px solid var(--bdr-med)', background: 'var(--bg-card)', color: 'var(--tx-0)',
+    fontSize: 15, lineHeight: 1.3, minHeight: 44, padding: '10px 12px', borderRadius: 'var(--r-sm)', width: '100%', fontFamily: 'inherit',
+    border: '1px solid var(--bdr-heavy)', background: 'var(--bg-card)', color: 'var(--tx-0)',
   };
 
   return (
@@ -146,13 +147,8 @@ export default function SettingsPanel() {
         onClick={() => setOpen(o => !o)}
         aria-label="备份与设置"
         title="备份与设置"
-        className="px-3 py-1.5 rounded-full border"
-        style={{
-          fontSize: 12, cursor: 'pointer',
-          borderColor: isDark ? 'rgba(212,168,67,0.3)' : 'rgba(140,100,20,0.35)',
-          background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,252,242,0.85)',
-          color: 'var(--ac)',
-        }}
+        className="btn-secondary"
+        style={{ fontSize: 14, fontFamily: 'inherit' }}
       >
         ⚙ 设置
       </button>
@@ -167,8 +163,8 @@ export default function SettingsPanel() {
             style={panel({ position: 'fixed', top: 60, right: 16, width: 'min(420px, calc(100vw - 24px))', maxWidth: 420, padding: 18, zIndex: 100, maxHeight: '85vh', overflowY: 'auto' })}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--tx-0)', letterSpacing: '0.1em' }}>备份与设置</span>
-              <button type="button" onClick={() => setOpen(false)} aria-label="关闭" style={{ background: 'none', border: 'none', fontSize: 16, cursor: 'pointer', color: 'var(--tx-3)' }}>×</button>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--tx-0)', letterSpacing: '0.1em' }}>备份与设置</span>
+              <button type="button" onClick={() => setOpen(false)} aria-label="关闭" style={{ background: 'none', border: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'var(--tx-2)', width: 44, height: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', margin: -10 }}>×</button>
             </div>
 
             {/* 消息 */}
@@ -176,10 +172,10 @@ export default function SettingsPanel() {
               <div
                 role={msg.kind === 'err' ? 'alert' : 'status'}
                 style={{
-                  fontSize: 12, lineHeight: 1.6, padding: '8px 10px', borderRadius: 8, marginBottom: 12,
+                  fontSize: 14, lineHeight: 1.6, padding: '8px 10px', borderRadius: 8, marginBottom: 12,
                   border: `1px solid ${msg.kind === 'err' ? 'rgba(200,70,60,0.4)' : 'rgba(45,122,74,0.35)'}`,
                   background: msg.kind === 'err' ? 'rgba(200,70,60,0.08)' : 'rgba(45,122,74,0.08)',
-                  color: msg.kind === 'err' ? '#c8463c' : 'var(--tx-1)',
+                  color: msg.kind === 'err' ? 'var(--sihua-ji)' : 'var(--tx-1)',
                 }}
               >
                 {msg.text}
@@ -188,12 +184,12 @@ export default function SettingsPanel() {
 
             {/* 找回码同步 */}
             <div style={label}>云同步 · 找回码</div>
-            <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--tx-2)', margin: '0 0 10px' }}>
+            <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--tx-2)', margin: '0 0 10px' }}>
               把命盘、起名记录、收藏上传到服务器，换设备时凭 8 位找回码取回。<strong style={{ color: 'var(--tx-0)' }}>找回码丢了就无法找回</strong>，请记在安全的地方，或用下面的导出备份兜底。
             </p>
             {code && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: 'var(--tx-3)' }}>你的找回码</span>
+                <span style={{ fontSize: 13, color: 'var(--tx-3)' }}>你的找回码</span>
                 <code style={{ fontSize: 18, letterSpacing: '0.15em', fontWeight: 600, color: 'var(--ac)' }}>{code}</code>
                 <button type="button" style={{ ...btn, padding: '4px 10px' }} onClick={() => { void navigator.clipboard?.writeText(code); flash('ok', '已复制找回码'); }}>复制</button>
               </div>
@@ -211,7 +207,7 @@ export default function SettingsPanel() {
               />
               <button type="button" style={btn} onClick={download} disabled={busy || !codeInput.trim()}>取回</button>
             </div>
-            <p style={{ fontSize: 11, color: 'var(--tx-3)', margin: '6px 0 0' }}>取回会覆盖本浏览器里现有的记录。</p>
+            <p style={{ fontSize: 13, color: 'var(--tx-3)', margin: '6px 0 0' }}>取回会覆盖本浏览器里现有的记录。</p>
 
             {/* 导出 / 导入 */}
             <div style={{ ...label, marginTop: 18 }}>备份文件</div>
@@ -225,7 +221,7 @@ export default function SettingsPanel() {
 
             {/* 自带密钥 */}
             <div style={{ ...label, marginTop: 18 }}>自带 DeepSeek 密钥（可选）</div>
-            <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--tx-2)', margin: '0 0 10px' }}>
+            <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--tx-2)', margin: '0 0 10px' }}>
               免费额度用完后，可以填入自己的 DeepSeek 密钥继续使用。密钥只存在你这个浏览器里，随请求发送，服务器不保存。
             </p>
             <div style={{ display: 'flex', gap: 8 }}>

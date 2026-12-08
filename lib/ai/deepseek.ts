@@ -56,19 +56,33 @@ export function userKeyFrom(req: Request): string | null {
   return k && /^sk-[A-Za-z0-9]{10,}$/.test(k) ? k : null;
 }
 
-/** 把上游 HTTP 状态与错误正文翻成命主/运维看得懂的中文 */
-export function describeUpstreamError(status: number, detail: string): string {
+/**
+ * 把上游 HTTP 状态与错误正文翻成命主/运维看得懂的中文。
+ * 认证与余额类错误不带上游原文：原文里可能带着密钥的末几位
+ * （「Your api key: ****abcd is invalid」），而这段话会原样显示给访客。
+ * 用的是谁的密钥，就照谁的口吻说该去找谁。
+ */
+export function describeUpstreamError(status: number, detail: string, usingUserKey = false): string {
+  if (status === 401 || status === 403) {
+    return usingUserKey
+      ? '你填写的 DeepSeek 密钥无效或已失效，请在「设置」里检查'
+      : '站点的 DeepSeek 密钥无效或已失效，请联系站点管理员';
+  }
+  if (status === 402) {
+    return usingUserKey
+      ? '你的 DeepSeek 账户余额不足，请前往 DeepSeek 平台充值'
+      : '站点提供的 AI 额度已用完，请联系站点管理员；也可以在「设置」里填入自己的 DeepSeek 密钥继续使用';
+  }
   const byStatus: Record<number, string> = {
     400: '请求参数有误',
-    401: 'DeepSeek API Key 无效或已失效，请在服务端检查 DEEPSEEK_API_KEY',
-    402: 'DeepSeek 账户余额不足，请前往 DeepSeek 平台充值',
     422: '请求参数不合法',
     429: 'DeepSeek 请求过于频繁，请稍后再试',
     500: 'DeepSeek 服务暂时不可用，请稍后再试',
     503: 'DeepSeek 服务繁忙，请稍后再试',
   };
   const head = byStatus[status] ?? `DeepSeek 返回错误（HTTP ${status}）`;
-  return detail ? `${head}：${detail}` : head;
+  const brief = detail.replace(/\s+/g, ' ').slice(0, 160);
+  return brief ? `${head}：${brief}` : head;
 }
 
 const IDLE_TIMEOUT_MS = 60_000;
@@ -107,7 +121,7 @@ export async function chatJson<T = unknown>(
       const body = await res.json();
       detail = typeof body?.error?.message === 'string' ? body.error.message : '';
     } catch { /* 上游没给 JSON 就不带细节 */ }
-    throw new AiUpstreamError(describeUpstreamError(res.status, detail), res.status);
+    throw new AiUpstreamError(describeUpstreamError(res.status, detail, cfg.usingUserKey), res.status);
   }
   const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
   const content = body?.choices?.[0]?.message?.content;
@@ -175,7 +189,7 @@ export async function streamChat(
       const body = await res.json();
       detail = typeof body?.error?.message === 'string' ? body.error.message : '';
     } catch { /* 上游没给 JSON 就不带细节 */ }
-    throw new AiUpstreamError(describeUpstreamError(res.status, detail), res.status);
+    throw new AiUpstreamError(describeUpstreamError(res.status, detail, cfg.usingUserKey), res.status);
   }
   if (!res.body) {
     clearTimeout(idleTimer);

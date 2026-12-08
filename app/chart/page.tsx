@@ -72,24 +72,18 @@ export default function ChartPage() {
   // ── 已起盘：命盘 + 解读 ──
   return (
     <main style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 16px' }} className="chart-page-root">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <button
-          type="button"
-          onClick={() => { setChart(null); setSelectedPalace(null); }}
-          style={{
-            padding: '6px 14px', cursor: 'pointer',
-            border: '1px solid #ccc', borderRadius: 8, background: 'transparent',
-          }}
-        >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+        <button type="button" className="btn-secondary" onClick={() => { setChart(null); setSelectedPalace(null); }}>
           ← 重新起盘
         </button>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
+            className="btn-secondary"
             onClick={async () => {
               try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 剪贴板不可用 */ }
             }}
-            style={{ padding: '6px 14px', cursor: 'pointer', border: '1px solid var(--bdr-med)', borderRadius: 8, background: 'transparent', color: copied ? 'var(--ac)' : 'var(--tx-2)', fontSize: 12 }}
+            style={copied ? { color: 'var(--tx-2)' } : undefined}
           >
             {copied ? '✓ 已复制' : '复制分享链接'}
           </button>
@@ -106,7 +100,7 @@ export default function ChartPage() {
               key={e.id}
               type="button"
               onClick={() => { window.location.href = `/chart?${formToSearchParams(e.form).toString()}`; }}
-              style={{ fontSize: 11, padding: '3px 10px', borderRadius: 'var(--r-pill)', border: '1px solid var(--bdr)', background: 'transparent', color: 'var(--tx-2)', cursor: 'pointer' }}
+              style={{ fontSize: 13, padding: '6px 12px', borderRadius: 'var(--r-pill)', border: '1px solid var(--bdr)', background: 'transparent', color: 'var(--tx-2)', cursor: 'pointer' }}
             >
               {e.label}
             </button>
@@ -115,7 +109,7 @@ export default function ChartPage() {
       )}
 
       <div
-        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]"
+        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
         style={{
           gap: 20, marginTop: 16, alignItems: 'start',
         }}

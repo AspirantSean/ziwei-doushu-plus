@@ -7,11 +7,11 @@ import { useState, type CSSProperties } from 'react';
  */
 export default function MethodNotes() {
   const [open, setOpen] = useState(false);
-  const h: CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--tx-1)', margin: '14px 0 4px' };
-  const p: CSSProperties = { fontSize: 12, color: 'var(--tx-2)', lineHeight: 1.8, margin: 0 };
+  const h: CSSProperties = { fontSize: 14, fontWeight: 600, color: 'var(--tx-1)', margin: '14px 0 4px' };
+  const p: CSSProperties = { fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.8, margin: 0 };
   return (
     <div style={{ background: 'var(--bg-card)', border: '1px solid var(--bdr)', borderRadius: 'var(--r-lg)', padding: '18px 20px' }}>
-      <button type="button" onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 13, color: 'var(--ac)', letterSpacing: '0.1em' }}>
+      <button type="button" onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 14, color: 'var(--ac)', letterSpacing: '0.1em' }}>
         {open ? '收起方法说明 ▴' : '方法说明：每个维度怎么算、哪里是简化推算 ▾'}
       </button>
       {open && (

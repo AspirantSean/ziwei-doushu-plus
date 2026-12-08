@@ -19,7 +19,7 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
         if (sectionMatch) {
           return (
             <div key={i} style={{ paddingTop: i === 0 ? 0 : '14px', paddingBottom: '4px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>
                 【{sectionMatch[1]}】
               </span>
             </div>
@@ -28,7 +28,7 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
         if (line.trim() === '') return <div key={i} style={{ height: '4px' }} />;
         const parts = line.split(/\*\*(.+?)\*\*/);
         return (
-          <div key={i} style={{ fontSize: '13px', lineHeight: 1.75, color: 'var(--tx-2)' }}>
+          <div key={i} style={{ fontSize: '14px', lineHeight: 1.75, color: 'var(--tx-2)' }}>
             {parts.map((part, j) =>
               j % 2 === 0
                 ? part
@@ -153,7 +153,7 @@ export default function HemingPage() {
       }}
       disabled={!isFormReady(formA) || !isFormReady(formB)}
       style={{
-        fontSize: '13px', padding: '10px 24px',
+        fontSize: '14px', padding: '10px 24px',
         borderRadius: 'var(--r-pill)',
         border: '1px solid var(--ac-bdr)', background: 'transparent',
         color: isFormReady(formA) && isFormReady(formB) ? 'var(--ac)' : 'var(--tx-3)',
@@ -168,7 +168,7 @@ export default function HemingPage() {
 
 
   const labelStyle = {
-    fontSize: '10px', letterSpacing: '0.4em', color: 'var(--ac)', opacity: 0.7,
+    fontSize: '14px', letterSpacing: '0.4em', color: 'var(--ac)', opacity: 0.7,
     marginBottom: '16px', display: 'block',
   };
 
@@ -196,7 +196,7 @@ export default function HemingPage() {
           <h1 style={{ fontSize: '22px', fontWeight: 600, letterSpacing: '0.15em', color: 'var(--tx-0)', marginBottom: '8px' }}>
             紫微合盘
           </h1>
-          <p style={{ fontSize: '13px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
+          <p style={{ fontSize: '14px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
             输入两个人的出生信息，AI 基于倪海厦体系分析双方命盘的缘分匹配度、感情走向与相处建议
           </p>
         </div>
@@ -237,13 +237,13 @@ export default function HemingPage() {
           {/* 区块标题 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: (analysis || analyzing) ? '20px' : '24px' }}>
             <span style={{ color: 'var(--ac)', opacity: 0.6 }}>◉</span>
-            <span style={{ fontSize: '11px', letterSpacing: '0.3em', color: 'var(--tx-3)' }}>合盘分析 · HEMING</span>
+            <span style={{ fontSize: '14px', letterSpacing: '0.3em', color: 'var(--tx-3)' }}>合盘分析 · HEMING</span>
           </div>
 
           {/* 状态分支 */}
           {!analysis && !analyzing && (
             <div style={{ textAlign: 'center', padding: '32px 0' }}>
-              <div style={{ fontSize: '13px', color: 'var(--tx-3)', marginBottom: '24px', lineHeight: 1.7 }}>
+              <div style={{ fontSize: '14px', color: 'var(--tx-3)', marginBottom: '24px', lineHeight: 1.7 }}>
                 填好双方出生信息后，点击下方按钮<br />
                 AI 将基于倪海厦体系深度分析两人缘分匹配度
               </div>
@@ -257,7 +257,7 @@ export default function HemingPage() {
               <div style={{ marginTop: '16px' }}>{namingButton}</div>
 
               {formError && (
-                <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>
+                <div style={{ marginTop: '20px', fontSize: '14px', color: '#dc2626' }}>
                   {formError}
                 </div>
               )}
@@ -265,7 +265,7 @@ export default function HemingPage() {
           )}
 
           {analyzing && !analysis && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '40px 0', color: 'var(--tx-3)', fontSize: '13px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '40px 0', color: 'var(--tx-3)', fontSize: '14px' }}>
               <div style={{
                 width: '14px', height: '14px',
                 border: '2px solid var(--bdr-med)', borderTopColor: 'var(--ac)',
@@ -279,16 +279,16 @@ export default function HemingPage() {
 
           {analysisError && (
             <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', borderRadius: '10px', border: '1px solid rgba(200,70,60,0.45)', background: 'rgba(200,70,60,0.08)', marginTop: '12px' }}>
-              <span style={{ color: '#c8463c', fontSize: 16, lineHeight: 1.3 }}>!</span>
+              <span style={{ color: 'var(--sihua-ji)', fontSize: 16, lineHeight: 1.3 }}>!</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 500, color: '#c8463c', marginBottom: 4 }}>分析暂不可用</div>
+                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--sihua-ji)', marginBottom: 4 }}>分析暂不可用</div>
                 <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--tx-2)' }}>
                   {apiMissing
                     ? '服务端接口不存在，请联系站点管理员。'
                     : analysisReason || '请稍后重试。'}
                 </div>
                 {!apiMissing && (
-                  <button type="button" onClick={() => runAnalysis()} disabled={analyzing} style={{ marginTop: 10, fontSize: 12, padding: '6px 14px', borderRadius: 'var(--r-pill)', border: '1px solid rgba(200,70,60,0.5)', background: 'transparent', color: '#c8463c', cursor: 'pointer', opacity: analyzing ? 0.5 : 1 }}>
+                  <button type="button" onClick={() => runAnalysis()} disabled={analyzing} style={{ marginTop: 10, fontSize: 12, padding: '6px 14px', borderRadius: 'var(--r-pill)', border: '1px solid rgba(200,70,60,0.5)', background: 'transparent', color: 'var(--sihua-ji)', cursor: 'pointer', opacity: analyzing ? 0.5 : 1 }}>
                     重试
                   </button>
                 )}
@@ -303,7 +303,7 @@ export default function HemingPage() {
         {/* ═══ 针对合盘的追问聊天框（仅分析完成后显示）═══════════ */}
         {analysis && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
-            <div style={{ fontSize: '11px', letterSpacing: '0.2em', color: 'var(--tx-3)', marginBottom: '4px' }}>
+            <div style={{ fontSize: '14px', letterSpacing: '0.2em', color: 'var(--tx-3)', marginBottom: '4px' }}>
               针对此次合盘继续追问
             </div>
 
@@ -321,7 +321,7 @@ export default function HemingPage() {
                   onClick={() => { setQuestion(q); runAnalysis(q); }}
                   disabled={analyzing}
                   style={{
-                    fontSize: '12px', padding: '6px 14px',
+                    fontSize: '14px', padding: '6px 14px',
                     borderRadius: 'var(--r-pill)',
                     border: '1px solid var(--bdr-med)',
                     background: 'transparent', color: 'var(--tx-2)',
@@ -347,7 +347,7 @@ export default function HemingPage() {
                 placeholder="继续追问，如：哪几年是两人感情关键期？"
                 disabled={analyzing}
                 className="input-base"
-                style={{ fontSize: '13px', flex: 1 }}
+                style={{ fontSize: '14px', flex: 1 }}
               />
               <button
                 onClick={() => runAnalysis(question || undefined)}
@@ -356,7 +356,7 @@ export default function HemingPage() {
                   padding: '10px 20px', borderRadius: 'var(--r-sm)', border: 'none',
                   background: analyzing ? 'var(--bg-2)' : 'var(--tx-0)',
                   color: analyzing ? 'var(--tx-3)' : 'white',
-                  fontSize: '13px', fontWeight: 500,
+                  fontSize: '14px', fontWeight: 500,
                   cursor: analyzing ? 'not-allowed' : 'pointer',
                   transition: 'all 0.15s', whiteSpace: 'nowrap',
                 }}

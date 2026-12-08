@@ -117,12 +117,12 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-3"
       >
-        <div className="text-[10px] tracking-[0.5em] uppercase mb-1" style={{ color: 'var(--t-faint)' }}>
+        <div className="text-[13px] tracking-[0.4em] uppercase mb-1" style={{ color: 'var(--t-faint)' }}>
           Zi Wei Dou Shu
         </div>
-        <h2 className="text-sm tracking-[0.25em] font-medium" style={{ color: 'var(--t-gold)' }}>
+        <h1 className="text-[22px] tracking-[0.12em] font-medium" style={{ color: 'var(--t-gold)' }}>
           {chart.birthInfo.name ? `${chart.birthInfo.name} · ` : ''}紫微斗数命盘
-        </h2>
+        </h1>
       </motion.div>
 
       {/* 4x4 命盘网格（含 SVG 叠加层） */}
@@ -174,16 +174,17 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           className="palace-center-tile flex flex-col items-center justify-center p-4 gap-3"
           style={{ gridRow: '2 / 4', gridColumn: '2 / 4', background: 'var(--t-bg)' }}
         >
-          <div className="text-5xl select-none leading-none" style={{ color: 'var(--t-gold)', opacity: 0.12, filter: 'drop-shadow(0 0 12px rgba(180,120,30,0.15))' }}>
+          {/* 太极符号：装饰，但对页面底色仍 ≥3:1（原先 12% 透明度只有 1.1:1） */}
+          <div aria-hidden="true" className="text-5xl select-none leading-none" style={{ color: 'color-mix(in srgb, var(--t-gold) 70%, var(--t-bg))' }}>
             ☯
           </div>
 
           <div className="text-center space-y-1">
-            <div className="text-[9px] tracking-[0.3em] font-medium" style={{ color: 'var(--t-gold)' }}>紫微斗数</div>
-            <div className="text-[10px] space-y-0.5" style={{ color: 'var(--t-faint)' }}>
-              <div>命宫 <span style={{ color: 'var(--t-gold)', opacity: 0.7 }}>{BRANCHES[chart.mingGongBranch]}</span></div>
-              <div>身宫 <span style={{ color: 'var(--hl-shen)' }}>{BRANCHES[chart.shenGongBranch]}</span></div>
-              <div className="text-[9px]" style={{ color: 'var(--t-gold)', opacity: 0.75 }}>{chart.wuxingJuName}</div>
+            <div className="text-[16px] tracking-[0.25em] font-medium" style={{ color: 'var(--t-gold)' }}>紫微斗数</div>
+            <div className="text-[14px] space-y-0.5" style={{ color: 'var(--t-faint)' }}>
+              <div>命宫 <span style={{ color: 'var(--t-gold)', fontWeight: 500 }}>{BRANCHES[chart.mingGongBranch]}</span></div>
+              <div>身宫 <span style={{ color: 'var(--hl-shen)', fontWeight: 500 }}>{BRANCHES[chart.shenGongBranch]}</span></div>
+              <div style={{ color: 'var(--t-gold)', fontWeight: 500 }}>{chart.wuxingJuName}</div>
             </div>
           </div>
 
@@ -198,16 +199,16 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                   background: 'color-mix(in srgb, var(--hl-daxian) 7%, transparent)',
                 }}
               >
-                <div className="text-[8px] mb-0.5 tracking-wider" style={{ color: 'var(--hl-daxian)' }}>
+                <div className="text-[13px] mb-0.5 tracking-wider" style={{ color: 'var(--hl-daxian)' }}>
                   {timeView === 'daxian' ? (isNow ? '当前大限 · 现在' : '所选大限') : '当前大限'}
                 </div>
-                <div className="text-[12px] font-medium tabular-nums" style={{ color: 'var(--hl-daxian)' }}>{dx.startAge}–{dx.endAge}岁</div>
-                <div className="text-[9px]" style={{ color: 'var(--hl-daxian)', opacity: 0.7 }}>{dx.palaceName}</div>
+                <div className="text-[18px] font-semibold tabular-nums" style={{ color: 'var(--hl-daxian)' }}>{dx.startAge}–{dx.endAge}岁</div>
+                <div style={{ color: 'var(--hl-daxian)' }}>{dx.palaceName}</div>
               </div>
             );
           })()}
 
-          <div className="text-[8px] text-center leading-relaxed font-mono" style={{ color: 'var(--t-faint)', opacity: 0.75 }}>
+          <div className="text-[13px] text-center leading-relaxed font-mono" style={{ color: 'var(--t-faint)' }}>
             {chart.lunarInfo.lunarYear}·{chart.lunarInfo.isLeapMonth ? '闰' : ''}
             {chart.lunarInfo.lunarMonth}·{chart.lunarInfo.lunarDay}
           </div>
@@ -295,7 +296,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.7 }}
-        className="mt-3 flex items-center justify-center gap-2 text-[9px] flex-wrap"
+        className="mt-3 flex items-center justify-center gap-2 text-[14px] flex-wrap"
       >
         {(['lu', 'quan', 'ke', 'ji'] as const).map(k => {
           const h = '化' + { lu: '禄', quan: '权', ke: '科', ji: '忌' }[k];

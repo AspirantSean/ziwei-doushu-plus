@@ -4,9 +4,16 @@
 
 /* ─── 2.0 设计系统 Token ─────────────────────────────────── */
 :root {
-  /* 字体 */
-  --font: -apple-system, 'PingFang SC', 'Helvetica Neue', 'Segoe UI', sans-serif;
-  --font-mono: 'SF Mono', 'Menlo', 'Noto Sans Mono', 'Consolas', monospace;
+  /* 字体：中文走各平台自带的黑体（Windows 微软雅黑 / macOS 苹方），不依赖网络字体 */
+  --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --font-mono: 'SF Mono', Menlo, Consolas, 'Noto Sans Mono', 'Microsoft YaHei', monospace;
+
+  /* 字号阶梯：全站任何文字不得小于 13px。
+     13 标签 / 星曜 / 编号　14 界面正文　15 阅读文字（解读、说明）　16 段落　18 卡片标题　20 区块标题 */
+  --fs-label: 13px;
+  --fs-body: 14px;
+  --fs-read: 15px;
+  --fs-text: 16px;
 
   /* 背景层级 */
   --bg-0: #FAFAF9;
@@ -18,20 +25,25 @@
   --tx-0: #0D0D0B;
   --tx-1: #1A1A18;
   --tx-2: #4A4A45;
-  --tx-3: #8A8A82;
+  --tx-3: #66665F;   /* 辅助文字：对最深的灰底（--bg-2）仍 ≥4.5:1 */
   --tx-inv: #F0EDE8;
   --tx-inv2: rgba(240,237,232,0.65);
 
   /* 唯一强调色：墨金 */
-  --ac:     #B8922A;
-  --ac-dim: #7A5F1A;
+  /* 强调色当文字用（标题、链接、次按钮）要对最差背景 ≥4.5:1，
+     所以取古铜金而不是亮金——亮金（如 #B8922A）在白底上只有 2.8:1 */
+  --ac:     #7C621C;
+  --ac-dim: #6B5316;
   --ac-bg:  rgba(184,146,42,0.07);
   --ac-bdr: rgba(184,146,42,0.22);
+  /* 主按钮的底与字：亮色=古铜金底奶白字，暗色=亮金底深字，两套都 ≥4.5:1 */
+  --btn-bg: #7C621C;
+  --btn-fg: #FFF8E8;
 
-  /* 四化语义色（仅用于命盘数据，不用于UI装饰） */
-  --lu:   #2D7A4A;
+  /* 四化语义色（仅用于命盘数据，不用于UI装饰）；与下方 --sihua-* 保持一致 */
+  --lu:   #2A7345;
   --quan: #1A56A8;
-  --ke:   #8A7018;
+  --ke:   #796215;
   --ji:   #A83228;
 
   /* 边框 */
@@ -59,22 +71,23 @@
   --t-border:  rgba(60,45,10,0.12);
   --t-text:    #1A1A18;
   --t-text1:   #2A2A26;
-  --t-text2:   #52524C;
-  --t-faint:   #8E8A80;
-  --t-gold:    #A8801F;
+  --t-text2:   #4A4A45;   /* 次级正文：≥7:1 */
+  --t-faint:   #69665E;   /* 辅助信息：≥4.5:1 */
+  --t-gold:    #7F6117;   /* 宫名、标题用的墨金：≥4.5:1 */
 
-  /* 星曜与四化：颜色只表达「类别」，深浅只表达「亮度」，不叠加更多色相 */
-  --star-major:      #9A6B12;   /* 主星：墨金 */
-  --star-major-dim:  #B5924A;   /* 主星落陷：淡一档 */
-  --star-lucky:      #3F6E8C;   /* 吉星：青灰 */
+  /* 星曜与四化：颜色只表达「类别」，深浅只表达「亮度」，不叠加更多色相。
+     以下每一个都会被当作文字读到，全部对最差背景 ≥4.5:1（见 scripts 之外的诊断记录） */
+  --star-major:      #885E10;   /* 主星：墨金 */
+  --star-major-dim:  #796232;   /* 主星落陷：偏灰一档 */
+  --star-lucky:      #3D6B88;   /* 吉星：青灰 */
   --star-sha:        #A44A3F;   /* 煞星：赭红 */
-  --star-minor:      #8E8A80;   /* 杂曜：与弱文字同 */
-  --sihua-lu:        #2D7A4A;
+  --star-minor:      #69665E;   /* 杂曜：与辅助文字同 */
+  --sihua-lu:        #2A7345;
   --sihua-quan:      #1A56A8;
-  --sihua-ke:        #8A7018;
+  --sihua-ke:        #796215;
   --sihua-ji:        #A83228;
-  --hl-ming:         #A8801F;   /* 命宫 */
-  --hl-shen:         #3F6E8C;   /* 身宫 */
+  --hl-ming:         #7F6117;   /* 命宫 */
+  --hl-shen:         #3D6B88;   /* 身宫 */
   --hl-daxian:       #6B4FA0;   /* 当前大限 */
   --hl-select:       #2F5FA8;   /* 选中 */
   --hl-sanfang:      #2F5FA8;   /* 三方四正 */
@@ -99,7 +112,7 @@
   --tx-0: #E6ECF5;
   --tx-1: #D5DEEB;
   --tx-2: #A5B4CC;
-  --tx-3: #76869F;
+  --tx-3: #8896AC;   /* 辅助文字：对最浅的深底（--bg-2）仍 ≥4.5:1 */
   --tx-inv: #0d0d0b;
   --tx-inv2: rgba(13,13,11,0.65);
 
@@ -107,6 +120,8 @@
   --ac-dim: #e8c060;
   --ac-bg:  rgba(212,168,67,0.10);
   --ac-bdr: rgba(212,168,67,0.25);
+  --btn-bg: #D4A843;
+  --btn-fg: #1A1204;
 
   --bdr:      rgba(255,255,255,0.07);
   --bdr-med:  rgba(255,255,255,0.12);
@@ -129,23 +144,28 @@
   --t-text:    #E6ECF5;
   --t-text1:   #D5DEEB;
   --t-text2:   #A5B4CC;
-  --t-faint:   #6F7F9A;
+  --t-faint:   #8896AC;   /* 辅助信息：≥4.5:1 */
   --t-gold:    #D2A94A;
 
   --star-major:      #E0B65A;
-  --star-major-dim:  #A88A4C;
+  --star-major-dim:  #AF904F;
   --star-lucky:      #7FB3D5;
   --star-sha:        #D98074;
-  --star-minor:      #7C8BA6;
+  --star-minor:      #8896AC;
   --sihua-lu:        #5DBE85;
   --sihua-quan:      #6FA3E8;
   --sihua-ke:        #C9AC4A;
-  --sihua-ji:        #E0685C;
+  --sihua-ji:        #E27469;
   --hl-ming:         #D2A94A;
   --hl-shen:         #7FB3D5;
   --hl-daxian:       #A98BE8;
-  --hl-select:       #5B8DEF;
-  --hl-sanfang:      #5B8DEF;
+  --hl-select:       #6493F0;
+  --hl-sanfang:      #6493F0;
+  /* 基础四化色在暗色下也要换一套，否则亮色那组深色在深底上只有 2–3:1 */
+  --lu:   #5DBE85;
+  --quan: #6FA3E8;
+  --ke:   #C9AC4A;
+  --ji:   #E27469;
 }
 
 /* ─── 全局基础 ───────────────────────────────────────────── */
@@ -153,7 +173,8 @@
 
 html {
   background: var(--bg-0);
-  scroll-behavior: smooth;
+  /* 不设全局 scroll-behavior: smooth：键盘 Tab 聚焦到视口外的控件时，页面要瞬间滚到位，
+     焦点环才立刻出现在眼前（平滑滚动期间焦点落在看不见的地方） */
 }
 
 body {
@@ -174,6 +195,13 @@ body {
 ::selection {
   background: rgba(184,146,42,0.15);
   color: var(--ac-dim);
+}
+
+/* ─── 键盘焦点 ─────────────────────────────────────────────
+   用键盘 Tab 到任何控件上都要看得见：2px 墨金描边、离元素 2px（两套主题对底色都 ≥3:1） */
+:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
 }
 
 /* ─── 工具类 ─────────────────────────────────────────────── */
@@ -212,25 +240,7 @@ body {
   color: var(--tx-inv);
 }
 
-/* 按钮 */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 24px;
-  border-radius: var(--r-pill);
-  background: var(--tx-0);
-  color: var(--bg-0);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.12s ease;
-  text-decoration: none;
-}
-.btn-primary:hover { opacity: 0.86; }
-.btn-primary:active { transform: scale(0.98); }
+/* 按钮：主、次按钮全站只有一套，定义在下方「站点统一按钮」一节 */
 
 .btn-accent {
   display: inline-flex;
@@ -239,7 +249,7 @@ body {
   padding: 12px 28px;
   border-radius: var(--r-pill);
   background: var(--ac);
-  color: white;
+  color: var(--btn-fg);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -268,32 +278,39 @@ body {
 }
 .btn-ghost:hover { background: var(--bg-2); }
 
-/* ─── 站点统一按钮（排盘 / 合盘 / 起名 / 邀请页共用）───
-   主按钮：墨金渐变，一页只放一个；次按钮：描边；图标按钮不带文字 */
+/* ─── 站点统一按钮（首页 / 排盘 / 合盘 / 起名 / 邀请 共用）───
+   全站只有两种按钮：主按钮实色墨金（一屏只放一个）、次按钮描边。
+   不用渐变和投影：原先渐变浅端的白字只有 3:1。
+   高度 ≥44px（手机上够点）、文字 ≥14px、文字对底 ≥4.5:1（亮暗各一组 --btn-bg / --btn-fg）。 */
 .btn-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 14px 40px;
+  min-height: 46px;
+  padding: 12px 32px;
   border: none; border-radius: var(--r-pill);
-  background: linear-gradient(135deg, #9a6210, #c88020);
-  color: #fff8e8; font-size: 14px; font-weight: 600; letter-spacing: 0.15em;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(140,100,20,0.25);
-  transition: transform 0.15s, opacity 0.15s;
+  background: var(--btn-bg); color: var(--btn-fg);
+  font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.3;
+  cursor: pointer; text-decoration: none;
+  transition: transform 0.15s, filter 0.15s, opacity 0.15s;
 }
-.btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
-.btn-primary:active:not(:disabled) { transform: scale(0.98); }
-.btn-primary:disabled { cursor: not-allowed; opacity: 0.6; }
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+.btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.btn-primary:disabled { cursor: not-allowed; opacity: 0.55; }
+.btn-primary:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 
 .btn-secondary {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px;
   padding: 10px 22px;
-  border: 1px solid var(--ac-bdr); border-radius: var(--r-pill);
+  border: 1px solid var(--ac); border-radius: var(--r-pill);
   background: transparent; color: var(--ac);
-  font-size: 13px; cursor: pointer; white-space: nowrap;
-  transition: border-color 0.15s, opacity 0.15s;
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.3;
+  cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: background 0.15s, transform 0.15s, opacity 0.15s;
 }
-.btn-secondary:hover:not(:disabled) { border-color: var(--ac); }
+.btn-secondary:hover:not(:disabled) { background: var(--ac-bg); transform: translateY(-1px); }
+.btn-secondary:active:not(:disabled) { transform: scale(0.98); }
 .btn-secondary:disabled { cursor: not-allowed; opacity: 0.5; }
+.btn-secondary:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 
 /* 页面顶栏：返回 + 标题 + 右侧动作，三个子页共用 */
 .page-topbar {
@@ -301,15 +318,19 @@ body {
   background: rgba(250,245,235,0.92);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--bdr);
-  display: flex; align-items: center; padding: 0 24px; height: 52px; gap: 16px;
+  display: flex; align-items: center; padding: 0 24px; height: 56px; gap: 16px;
 }
 [data-theme="dark"] .page-topbar { background: rgba(2,8,16,0.88); }
 .page-topbar-back {
-  display: flex; align-items: center; gap: 4px;
-  font-size: 13px; color: var(--tx-3); background: none; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px;
+  font-size: 14px; color: var(--tx-2); background: none; border: none; cursor: pointer; text-decoration: none;
 }
-.page-topbar-title { font-size: 12px; color: var(--ac); letter-spacing: 0.2em; }
-.page-topbar-hint { font-size: 11px; color: var(--tx-3); }
+.page-topbar-title { font-size: 14px; font-weight: 500; color: var(--ac); letter-spacing: 0.12em; }
+.page-topbar-hint { font-size: 13px; color: var(--tx-3); }
+@media (max-width: 639px) {
+  .page-topbar { padding: 0 12px; gap: 10px; }
+  .page-topbar-hint { display: none; }
+}
 
 /* Tab 容器 */
 .tab-container {
@@ -323,7 +344,7 @@ body {
 .tab-item {
   padding: 7px 16px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--tx-3);
   cursor: pointer;
@@ -348,9 +369,9 @@ body {
 .sihua-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 10px;
-  font-family: var(--font-mono);
-  padding: 1px 5px;
+  font-size: var(--fs-label);
+  font-family: var(--font);
+  padding: 1px 6px;
   border-radius: var(--r-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -364,7 +385,7 @@ body {
   border: 1px solid var(--bdr-med);
   border-radius: var(--r-sm);
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: var(--fs-read);
   color: var(--tx-1);
   font-family: var(--font);
   outline: none;
@@ -382,7 +403,7 @@ body {
 
 /* 标签 */
 .label-section {
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--tx-3);

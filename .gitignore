@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 .next/
 .vercel/
 .env*
@@ -6,15 +6,17 @@
 dist/
 *.tsbuildinfo
 .DS_Store
-node_modules
 
-# 璧峰悕璇枡涓嬭浇缂撳瓨锛坣pm run qiming:build 浼氳嚜鍔ㄩ噸寤猴級
+# 起名语料下载缓存（npm run qiming:build 会自动重建）
 scripts/qiming/.cache/
 
-# IDE 涓庡叾瀹冨寘绠＄悊鍣ㄧ殑鏈湴鏂囦欢
+# IDE 与其它包管理器的本地文件
 .idea/
 pnpm-lock.yaml
 pnpm-workspace.yaml
 
-# SQLite 鏁版嵁搴擄紙鐢ㄦ埛鏁版嵁锛屽浠藉氨鏄鍒惰繖涓枃浠讹級
+# SQLite 数据库（用户数据，备份就是复制这个文件）
 data/
+
+# 设计检查技能的本地状态（发牌记录、无头浏览器配置），不入库
+.taste-skill/

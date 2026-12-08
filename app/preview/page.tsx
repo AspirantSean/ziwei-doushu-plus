@@ -27,7 +27,7 @@ export default function PreviewPage() {
           fontFamily: '"STSong", "Songti SC", serif',
           textAlign: 'center',
         }}>
-          <div style={{ fontSize: '11px', letterSpacing: '0.4em', color: '#c89647', marginBottom: '16px' }}>
+          <div style={{ fontSize: '14px', letterSpacing: '0.4em', color: '#c89647', marginBottom: '16px' }}>
             SCROLL · INTRO · PREVIEW
           </div>
           <h1 style={{
@@ -85,7 +85,7 @@ export default function PreviewPage() {
           </div>
 
           <div style={{
-            marginTop: '40px', fontSize: '12px', color: '#6e6048',
+            marginTop: '40px', fontSize: '14px', color: '#6e6048',
             letterSpacing: '0.15em',
             display: 'flex', gap: '20px',
           }}>
@@ -102,19 +102,19 @@ export default function PreviewPage() {
             padding: '24px 32px',
             border: '1px solid rgba(232,220,196,0.12)',
             maxWidth: '500px',
-            fontSize: '12px',
+            fontSize: '14px',
             color: '#a89878',
             lineHeight: 1.9,
             letterSpacing: '0.1em',
             fontFamily: '"STKaiti", serif',
             textAlign: 'left',
           }}>
-            <div style={{ color: '#c89647', marginBottom: '12px', letterSpacing: '0.2em', fontSize: '11px' }}>动画时间轴</div>
+            <div style={{ color: '#c89647', marginBottom: '12px', letterSpacing: '0.2em', fontSize: '14px' }}>动画时间轴</div>
             <div>· 0.0 ~ 1.7 s &nbsp;&nbsp;卷轴从中央向两侧展开</div>
             <div>· 1.9 ~ 2.7 s &nbsp;&nbsp;宣纸内容浮现（标题 + 副标 + 朱砂印）</div>
             <div>· 2.7 ~ 3.5 s &nbsp;&nbsp;停留欣赏</div>
             <div>· 3.5 ~ 4.2 s &nbsp;&nbsp;整体淡出，进入主页</div>
-            <div style={{ marginTop: '12px', color: '#6e6048', fontSize: '11px' }}>
+            <div style={{ marginTop: '12px', color: '#6e6048', fontSize: '14px' }}>
               用户随时可点右下「跳过」直接进入主页。
             </div>
           </div>

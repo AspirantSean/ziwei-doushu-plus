@@ -33,13 +33,15 @@ const isFormReady = (f: BirthFormState | null): boolean =>
 const card = (extra?: CSSProperties): CSSProperties => ({
   background: 'var(--bg-card)', border: '1px solid var(--bdr)', borderRadius: 'var(--r-lg)', padding: 20, ...extra,
 });
-/** 次按钮：与 globals.css 的 .btn-secondary 保持一致 */
+/** 次按钮：与 globals.css 的 .btn-secondary 保持一致（44px 高、描边、14px） */
 const secondaryButton: CSSProperties = {
-  padding: '10px 22px', borderRadius: 'var(--r-pill)', border: '1px solid var(--ac-bdr)',
-  background: 'transparent', color: 'var(--ac)', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap',
+  minHeight: 44, padding: '10px 22px', borderRadius: 'var(--r-pill)', border: '1px solid var(--ac)',
+  background: 'transparent', color: 'var(--ac)', fontSize: 14, fontWeight: 500, lineHeight: 1.3, fontFamily: 'inherit',
+  cursor: 'pointer', whiteSpace: 'nowrap',
 };
-const linkButton: CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, color: 'var(--ac)' };
-const sectionLabel: CSSProperties = { fontSize: 10, letterSpacing: '0.4em', color: 'var(--ac)', opacity: 0.7, display: 'block', marginBottom: 16 };
+const linkButton: CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', color: 'var(--ac)' };
+// 小标题上的文字不再叠 opacity——金色本身已经够淡，再打折就低于 4.5:1
+const sectionLabel: CSSProperties = { fontSize: 13, letterSpacing: '0.3em', color: 'var(--ac)', display: 'block', marginBottom: 16 };
 
 function optionsFromRequest(req: NamingRequest): Options {
   return {
@@ -52,7 +54,7 @@ function optionsFromRequest(req: NamingRequest): Options {
 function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-      <span style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--tx-3)' }}>{children}</span>
+      <span style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.12em', color: 'var(--tx-2)' }}>{children}</span>
       {right}
     </div>
   );
@@ -234,9 +236,9 @@ export default function QimingPage() {
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px 80px' }}>
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{ fontSize: 28, color: 'var(--ac)', opacity: 0.15, marginBottom: 12 }}>✦</div>
+          <div aria-hidden="true" style={{ fontSize: 28, color: 'var(--ac)', opacity: 0.7, marginBottom: 12 }}>✦</div>
           <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '0.15em', color: 'var(--tx-0)', marginBottom: 8 }}>宝宝起名</h1>
-          <p style={{ fontSize: 13, color: 'var(--tx-3)', lineHeight: 1.6 }}>
+          <p style={{ fontSize: 14, color: 'var(--tx-3)', lineHeight: 1.6 }}>
             填写父母双方信息与起名条件，AI 取意、程序校验，给出经得起核对的候选名字
           </p>
         </div>
@@ -267,21 +269,21 @@ export default function QimingPage() {
 
         {/* 操作 */}
         <div style={{ textAlign: 'center', margin: '8px 0 36px' }}>
-          {formError && <div style={{ fontSize: 12, color: '#c0392b', marginBottom: 12 }}>{formError}</div>}
+          {formError && <div style={{ fontSize: 14, color: 'var(--sihua-ji)', marginBottom: 12 }}>{formError}</div>}
           <button type="button" className="btn-primary" onClick={() => runNaming('first')} disabled={loading}>
             {loading ? '正在推演…' : '开始起名'}
           </button>
-          <div style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 10 }}>
+          <div style={{ fontSize: 13, color: 'var(--tx-3)', marginTop: 10 }}>
             AI 提名后，程序会逐个校验字库、生肖字根、谐音、五格等条件，通常需要 20–60 秒
           </div>
-          <div style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 6, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 13, color: 'var(--tx-3)', marginTop: 6, lineHeight: 1.6 }}>
             点击即表示你知悉：父母双方的出生信息与姓名会发送给 DeepSeek 用于生成名字。
             <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--ac)' }}>隐私政策</a>
           </div>
         </div>
 
         {error && (
-          <div style={{ ...card(), borderColor: 'rgba(192,57,43,0.4)', marginBottom: 20, color: '#c0392b', fontSize: 13, lineHeight: 1.7 }}>
+          <div style={{ ...card(), borderColor: 'rgba(192,57,43,0.4)', marginBottom: 20, color: 'var(--sihua-ji)', fontSize: 14, lineHeight: 1.7 }}>
             {error}
           </div>
         )}
@@ -289,7 +291,7 @@ export default function QimingPage() {
         {/* 已收藏：全局的，跨批次始终可见 */}
         {history.favorites.length > 0 && (
           <div style={{ marginBottom: 24 }}>
-            <SectionTitle right={<button type="button" style={{ ...secondaryButton, padding: '6px 14px', fontSize: 12 }} onClick={() => exportFavorites()} disabled={exporting}>{exporting ? '正在生成…' : '导出收藏'}</button>}>
+            <SectionTitle right={<button type="button" style={{ ...secondaryButton, padding: '6px 14px', fontSize: 14 }} onClick={() => exportFavorites()} disabled={exporting}>{exporting ? '正在生成…' : '导出收藏'}</button>}>
               已收藏 · {history.favorites.length} 个
             </SectionTitle>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 14 }}>
@@ -313,7 +315,7 @@ export default function QimingPage() {
         {/* 结果 */}
         <div ref={resultsRef} style={{ marginBottom: 32 }}>
           {loading && !result && (
-            <div style={{ ...card(), textAlign: 'center', padding: '48px 20px', color: 'var(--tx-3)', fontSize: 13 }}>
+            <div style={{ ...card(), textAlign: 'center', padding: '48px 20px', color: 'var(--tx-3)', fontSize: 14 }}>
               <div style={{
                 width: 14, height: 14, border: '2px solid var(--bdr-med)', borderTopColor: 'var(--ac)',
                 borderRadius: '50%', margin: '0 auto 12px', animation: 'spin 0.8s linear infinite',
@@ -326,7 +328,7 @@ export default function QimingPage() {
             <>
               <div style={{ ...card(), marginBottom: 16 }}>
                 <SectionTitle>起名背景</SectionTitle>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px 16px', fontSize: 12, color: 'var(--tx-2)', lineHeight: 1.7 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px 16px', fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.7 }}>
                   <div>
                     宝宝生肖：<b style={{ color: 'var(--tx-0)' }}>{ctx.zodiacs.length ? ctx.zodiacs.join(' / ') : '未填预产期范围'}</b>
                     {ctx.zodiacs.length > 0 && <span style={{ color: 'var(--tx-3)' }}>（按预产期范围推算）</span>}
@@ -340,7 +342,7 @@ export default function QimingPage() {
                             const t = row[0];
                             if (!t) return null;
                             return (
-                              <span key={h} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 'var(--r-pill)', background: 'var(--bg-2)', color: 'var(--tx-2)' }}>
+                              <span key={h} style={{ fontSize: 13, padding: '2px 8px', borderRadius: 'var(--r-pill)', background: 'var(--bg-2)', color: 'var(--tx-2)' }}>
                                 {SHICHEN[h]}时 <b style={{ color: 'var(--tx-0)' }}>{t.wx}</b>
                               </span>
                             );
@@ -352,27 +354,27 @@ export default function QimingPage() {
                   </div>
                   {ctx.parents.map(p => (
                     <div key={p.parent}>
-                      {p.parent}属{p.zodiac ?? '—'}，与宝宝：<span style={{ color: p.label === '冲' || p.label === '刑' || p.label === '害' ? '#c0392b' : p.label === '合' ? 'var(--ac)' : 'var(--tx-2)' }}>{REL_LABEL[p.label]}</span>
+                      {p.parent}属{p.zodiac ?? '—'}，与宝宝：<span style={{ color: p.label === '冲' || p.label === '刑' || p.label === '害' ? 'var(--sihua-ji)' : p.label === '合' ? 'var(--ac)' : 'var(--tx-2)' }}>{REL_LABEL[p.label]}</span>
                     </div>
                   ))}
                 </div>
                 {result.parentsNote && (
-                  <p style={{ fontSize: 13, color: 'var(--tx-2)', lineHeight: 1.8, marginTop: 12, marginBottom: 0 }}>从父母命盘看：{result.parentsNote}</p>
+                  <p style={{ fontSize: 14, color: 'var(--tx-2)', lineHeight: 1.8, marginTop: 12, marginBottom: 0 }}>从父母命盘看：{result.parentsNote}</p>
                 )}
-                {result.note && <p style={{ fontSize: 12, color: 'var(--ac-dim)', marginTop: 8, marginBottom: 0 }}>{result.note}</p>}
-                <p style={{ fontSize: 11, color: 'var(--tx-3)', marginTop: 8, marginBottom: 0 }}>谐音无法穷举，定名前请把姓名连着多读几遍。</p>
+                {result.note && <p style={{ fontSize: 14, color: 'var(--ac-dim)', marginTop: 8, marginBottom: 0 }}>{result.note}</p>}
+                <p style={{ fontSize: 13, color: 'var(--tx-3)', marginTop: 8, marginBottom: 0 }}>谐音无法穷举，定名前请把姓名连着多读几遍。</p>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-                <span style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--tx-3)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 13, letterSpacing: '0.3em', color: 'var(--tx-3)', display: 'flex', alignItems: 'center', gap: 10 }}>
                   候选名字 · {result.candidates.length} 个
                   {!showAll && hiddenCount > 0 && (
-                    <button type="button" onClick={() => setShowAll(true)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 11 }}>
+                    <button type="button" onClick={() => setShowAll(true)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 13 }}>
                       还有 {hiddenCount} 个，展开 ▾
                     </button>
                   )}
                   {showAll && hiddenCount > 0 && (
-                    <button type="button" onClick={() => setShowAll(false)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 11 }}>
+                    <button type="button" onClick={() => setShowAll(false)} style={{ ...linkButton, letterSpacing: '0.05em', fontSize: 13 }}>
                       收起 ▴
                     </button>
                   )}
@@ -396,7 +398,7 @@ export default function QimingPage() {
 
               {groups.map(g => (
                 <div key={g.title || 'all'} style={{ marginBottom: 18 }}>
-                  {g.title && <div style={{ fontSize: 12, color: 'var(--ac)', letterSpacing: '0.2em', margin: '6px 0 10px' }}>{g.title} · {g.list.length}</div>}
+                  {g.title && <div style={{ fontSize: 14, color: 'var(--ac)', letterSpacing: '0.2em', margin: '6px 0 10px' }}>{g.title} · {g.list.length}</div>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 14 }}>
                     {g.list.map(c => (
                       <NameCard
@@ -421,9 +423,9 @@ export default function QimingPage() {
         {/* 最近起名 */}
         {history.entries.length > 0 && (
           <div style={{ ...card(), marginBottom: 20 }}>
-            <SectionTitle right={<button type="button" style={{ ...linkButton, fontSize: 11, color: 'var(--tx-3)' }} onClick={history.clear}>清空</button>}>最近起名（只存在本浏览器）</SectionTitle>
+            <SectionTitle right={<button type="button" style={{ ...linkButton, fontSize: 13, color: 'var(--tx-3)' }} onClick={history.clear}>清空</button>}>最近起名（只存在本浏览器）</SectionTitle>
             {history.entries.map(e => (
-              <div key={e.id} style={{ borderTop: '1px solid var(--bdr)', padding: '10px 0', fontSize: 12, color: 'var(--tx-2)' }}>
+              <div key={e.id} style={{ borderTop: '1px solid var(--bdr)', padding: '10px 0', fontSize: 14, color: 'var(--tx-2)' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={{ color: 'var(--tx-3)' }}>{new Date(e.savedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                   <span>姓 {e.request.surname}</span>
@@ -432,7 +434,7 @@ export default function QimingPage() {
                     {e.result.candidates.slice(0, 8).map(c => {
                       const fav = history.favoriteNames.includes(c.fullName);
                       return (
-                        <span key={c.fullName} style={{ fontSize: 11, padding: '1px 7px', borderRadius: 'var(--r-pill)', background: fav ? 'var(--ac-bg)' : 'var(--bg-2)', color: fav ? 'var(--ac)' : 'var(--tx-2)' }}>
+                        <span key={c.fullName} style={{ fontSize: 13, padding: '1px 7px', borderRadius: 'var(--r-pill)', background: fav ? 'var(--ac-bg)' : 'var(--bg-2)', color: fav ? 'var(--ac)' : 'var(--tx-2)' }}>
                           {fav ? '★ ' : ''}{c.fullName}
                         </span>
                       );

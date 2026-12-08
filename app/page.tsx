@@ -16,7 +16,7 @@ function FadeIn({
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
     <motion.div ref={ref}
-      initial={{ opacity: 0, y }}
+      initial={false}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
@@ -45,7 +45,7 @@ function ThemeToggle() {
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.93 }}
       aria-label={isDark ? '切换亮色主题' : '切换暗色主题'}
-      className="flex items-center gap-2 px-3 py-1.5 rounded-full border"
+      className="flex items-center gap-2 min-h-[44px] px-3 py-1.5 rounded-full border"
       style={{
         borderColor: isDark ? 'rgba(212,168,67,0.3)' : 'rgba(140,100,20,0.35)',
         background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,252,242,0.85)',
@@ -68,9 +68,9 @@ function ThemeToggle() {
           }}
         />
       </div>
-      <span className="text-[11px] font-medium tracking-wide select-none"
+      <span className="text-[14px] font-medium tracking-wide select-none"
         style={{
-          color: isDark ? 'rgba(212,180,100,0.85)' : 'rgba(110,72,8,0.8)',
+          color: isDark ? 'rgba(212,180,100,0.85)' : '#7C621C',
           transition: 'color 0.35s ease',
         }}>
         {isDark ? '暗色' : '亮色'}
@@ -208,14 +208,14 @@ function useColors(theme: Theme) {
     navBorder:    d ? 'rgba(255,255,255,0.05)'                : 'rgba(160,120,30,0.15)',
     goldGrad:     d ? 'linear-gradient(160deg,#c8993a 0%,#f0d070 40%,#c8993a 70%,#f0c755 100%)'
                     : 'linear-gradient(160deg,#6a4206 0%,#9a6a10 40%,#6a4206 70%,#885010 100%)',
-    goldSolid:    d ? '#d4a843'                               : '#8b6410',
+    goldSolid:    d ? '#d4a843'                               : '#7C621C',
     goldLine:     d ? 'rgba(212,168,67,0.4)'                  : 'rgba(140,100,20,0.4)',
-    tagText:      d ? 'rgba(212,168,67,0.6)'                  : 'rgba(120,80,10,0.65)',
+    tagText:      d ? 'rgba(212,168,67,0.6)'                  : '#78500A',
     // 亮色文字用冷灰系（A 方案核心）：暖底 + 冷字 → 视觉不审美疲劳
     textPrimary:  d ? '#e8eef6'                               : '#1a1d24',
     textSecond:   d ? '#b8c6df'                               : '#3a3f4a',
     textMuted:    d ? '#9db0d0'                               : '#5a6275',
-    textFaint:    d ? 'rgba(240,246,255,0.56)'                : '#9da4b3',
+    textFaint:    d ? 'rgba(240,246,255,0.56)'                : '#666B76',
     // 冷色 accent（B 方案核心）：呼应暗色 quan 蓝；用于装饰性 glow / 链接 / 高亮
     accent:       d ? '#3a78d4'                               : '#3a5a82',
     accentSoft:   d ? 'rgba(58,120,212,0.18)'                 : 'rgba(58,90,130,0.10)',
@@ -236,13 +236,13 @@ function useColors(theme: Theme) {
     niCardShadow: d ? '0 2px 20px rgba(0,0,0,0.4)'           : '0 2px 16px rgba(140,100,20,0.1)',
     starBg:       d ? 'rgba(255,255,255,0.04)'                : 'rgba(255,255,255,0.7)',
     starBorder:   d ? 'rgba(212,168,67,0.22)'                 : 'rgba(160,120,30,0.3)',
-    starText:     d ? 'rgba(212,168,67,0.7)'                  : 'rgba(120,80,10,0.7)',
+    starText:     d ? 'rgba(212,168,67,0.7)'                  : '#78500A',
     ctaBg:        d ? 'linear-gradient(135deg,#b8892a,#f0d070,#b8892a)'
                     : 'linear-gradient(135deg,#6a4206,#9a6810,#6a4206)',
     ctaText:      d ? '#08080a'                               : '#f8f3e8',
-    footerText:   d ? 'rgba(255,255,255,0.08)'                : '#d0b878',
+    footerText:   d ? 'rgba(255,255,255,0.6)'                 : '#7C621C',
     scrollLine:   d ? 'rgba(212,168,67,0.3)'                  : 'rgba(140,100,20,0.3)',
-    scrollText:   d ? 'rgba(255,255,255,0.12)'                : '#c0a870',
+    scrollText:   d ? 'rgba(255,255,255,0.6)'                 : '#7C621C',
     altSection:   d ? 'rgba(255,255,255,0.02)'                : 'rgba(255,255,255,0.4)',
     quoteBg:      d ? 'rgba(212,168,67,0.04)'                 : 'rgba(255,255,255,0.9)',
   };
@@ -285,9 +285,9 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
             const isActive = [0, 3, 12, 15].includes(i);
             return (
               <motion.div key={i}
-                initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}
+                initial={false} whileInView={{ opacity: 1 }}
                 transition={{ delay: i * 0.03 }}
-                className="h-14 rounded-sm flex items-center justify-center text-xs transition-all duration-300"
+                className="h-14 rounded-sm flex items-center justify-center text-[13px] transition-all duration-300"
                 style={{
                   border: `1px solid ${isActive ? c.goldLine : c.cardBorder}`,
                   background: isCenter ? 'transparent' : isActive ? c.starBg : c.featureBg,
@@ -299,7 +299,7 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
             );
           })}
         </div>
-        <p className="text-[10px] tracking-widest transition-colors duration-300"
+        <p className="text-[14px] tracking-widest transition-colors duration-300"
           style={{ color: c.textFaint }}>倪海厦排盘法</p>
       </div>
     );
@@ -315,15 +315,15 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
           { group: '天府系', stars: ['天府', '太阴', '贪狼', '巨门', '天相', '天梁', '七杀', '破军'] },
         ].map(group => (
           <div key={group.group}>
-            <div className="text-[11px] tracking-widest mb-2 transition-colors duration-300"
+            <div className="text-[14px] tracking-widest mb-2 transition-colors duration-300"
               style={{ color: c.textFaint }}>{group.group}</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {group.stars.map(s => (
                 <motion.button key={s}
                   onClick={() => setSel(sel === s ? null : s)}
                   whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }}
                   transition={{ duration: 0.1 }}
-                  className="text-xs px-2 py-1 rounded-md cursor-pointer"
+                  className="text-[13px] min-h-[44px] px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap break-keep shrink-0"
                   style={{
                     border: `1px solid ${sel === s ? c.goldSolid : c.goldLine}`,
                     color: c.goldSolid,
@@ -337,15 +337,15 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
           </div>
         ))}
         <div>
-          <div className="text-[11px] tracking-widest mb-2 transition-colors duration-300"
+          <div className="text-[14px] tracking-widest mb-2 transition-colors duration-300"
             style={{ color: c.textFaint }}>四化飞星</div>
           <div className="flex gap-2 flex-wrap">
-            {[['化禄', 'rgba(52,211,153,0.7)'], ['化权', 'rgba(96,165,250,0.7)'], ['化科', 'rgba(250,204,21,0.7)'], ['化忌', 'rgba(248,113,113,0.7)']].map(([label, color]) => (
+            {[['化禄', 'var(--sihua-lu)'], ['化权', 'var(--sihua-quan)'], ['化科', 'var(--sihua-ke)'], ['化忌', 'var(--sihua-ji)']].map(([label, color]) => (
               <motion.button key={label}
                 onClick={() => setSel(sel === label ? null : label)}
                 whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.1 }}
-                className="text-xs px-2.5 py-1 rounded-md cursor-pointer"
+                className="text-[13px] min-h-[44px] px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap break-keep shrink-0"
                 style={{
                   border: `1px solid ${color}`,
                   color,
@@ -366,9 +366,9 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
               style={{ border: `1px solid ${c.goldLine}`, background: c.featureBg }}>
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="text-sm font-semibold" style={{ color: c.goldSolid }}>{sel}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ color: c.tagText, border: `1px solid ${c.goldLine}` }}>{selInfo.attr}</span>
+                <span className="text-[14px] px-2 py-0.5 rounded-full" style={{ color: c.tagText, border: `1px solid ${c.goldLine}` }}>{selInfo.attr}</span>
               </div>
-              <p className="text-xs leading-relaxed" style={{ color: c.textSecond }}>{selInfo.brief}</p>
+              <p className="text-[13px] leading-relaxed" style={{ color: c.textSecond }}>{selInfo.brief}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -386,11 +386,11 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
       <div className="flex flex-col gap-2 h-full justify-center">
         {msgs.map((m, i) => (
           <motion.div key={i}
-            initial={{ opacity: 0, x: m.role === 'user' ? 10 : -10 }}
+            initial={false}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.15 }}
             className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className="max-w-[85%] text-[11px] px-3 py-2 rounded-lg leading-relaxed"
+            <div className="max-w-[85%] text-[14px] px-3 py-2 rounded-lg leading-relaxed"
               style={{
                 border: `1px solid ${m.role === 'user' ? c.goldLine : c.cardBorder}`,
                 background: m.role === 'user' ? c.starBg : c.featureBg,
@@ -414,7 +414,7 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
       <div className="flex flex-col gap-3 h-full justify-center">
         {patterns.map((p, i) => (
           <motion.div key={i}
-            initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }}
+            initial={false} whileInView={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.12 }}
             className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
             style={{
@@ -424,13 +424,13 @@ function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType
             <div className="w-1.5 h-1.5 rounded-full flex-shrink-0"
               style={{ background: p.ok ? 'rgba(96,165,250,0.6)' : 'rgba(251,146,60,0.6)' }} />
             <div>
-              <div className="text-[11px] font-medium"
-                style={{ color: p.ok ? 'rgba(147,197,253,0.8)' : 'rgba(253,186,116,0.8)' }}>{p.name}</div>
-              <div className="text-[10px]" style={{ color: c.textMuted }}>{p.desc}</div>
+              <div className="text-[14px] font-medium"
+                style={{ color: p.ok ? 'var(--star-lucky)' : 'var(--star-sha)' }}>{p.name}</div>
+              <div className="text-[14px]" style={{ color: c.textMuted }}>{p.desc}</div>
             </div>
           </motion.div>
         ))}
-        <div className="text-[9px] mt-2 tracking-wider text-center" style={{ color: c.textFaint }}>
+        <div className="text-[14px] mt-2 tracking-wider text-center" style={{ color: c.textFaint }}>
           自动识别 11 种经典格局
         </div>
       </div>
@@ -481,7 +481,7 @@ export default function HomePage() {
         style={{
           background: c.navBg,
         }}>
-        <div className="text-[11px] sm:text-xs tracking-[0.3em] sm:tracking-[0.4em] font-medium transition-colors duration-300 flex-shrink-0"
+        <div className="text-[14px] tracking-[0.3em] sm:tracking-[0.4em] font-medium transition-colors duration-300 flex-shrink-0"
           style={{ color: c.goldSolid }}>
           紫微命盘
         </div>
@@ -491,21 +491,21 @@ export default function HomePage() {
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/heming')}
-            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
+            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             合盘
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/qiming')}
-            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
+            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             宝宝起名
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/chart')}
-            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
+            className="text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.goldLine}`, color: c.goldSolid }}>
             立即起盘
           </motion.button>
@@ -520,7 +520,7 @@ export default function HomePage() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="flex items-center justify-center gap-3 mb-8">
             <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-            <span className="text-[11px] tracking-[0.45em] transition-colors duration-300" style={{ color: c.tagText }}>
+            <span className="text-[14px] tracking-[0.45em] transition-colors duration-300" style={{ color: c.tagText }}>
               紫微斗数 · 倪海厦体系
             </span>
             <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
@@ -548,7 +548,7 @@ export default function HomePage() {
           </motion.p>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.55 }}
-            className="text-xs md:text-sm tracking-[0.3em] mb-6"
+            className="text-[13px] md:text-sm tracking-[0.3em] mb-6"
             style={{ color: c.textMuted, opacity: 0.85 }}>
             AI 答疑 · 知行合一
           </motion.p>
@@ -580,9 +580,9 @@ export default function HomePage() {
               <motion.div key={star.name}
                 initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 1.05 + i * 0.03, duration: 0.35 }}
-                className="flex items-center justify-center px-2 py-1 rounded-full"
+                className="flex items-center justify-center min-h-[36px] px-0.5 sm:px-2 py-1 rounded-full"
                 style={{ background: c.starBg, border: `1px solid ${c.starBorder}` }}>
-                <span className="text-[11px] tracking-wide" style={{ color: c.starText }}>{star.name}</span>
+                <span className="text-[13px] sm:text-[14px] tracking-normal sm:tracking-wide break-keep" style={{ color: c.starText }}>{star.name}</span>
               </motion.div>
             ))}
           </motion.div>
@@ -592,7 +592,7 @@ export default function HomePage() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           transition={{ delay: 2, duration: 1 }}
           className="absolute bottom-6 left-0 right-0 flex flex-col items-center gap-2 pointer-events-none">
-          <span className="text-[9px] tracking-[0.4em] uppercase" style={{ color: c.scrollText }}>探索更多</span>
+          <span className="text-[14px] tracking-[0.4em] uppercase" style={{ color: c.scrollText }}>探索更多</span>
           <motion.div animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
             className="w-px h-8" style={{ background: `linear-gradient(to bottom, ${c.scrollLine}, transparent)` }} />
         </motion.div>
@@ -614,7 +614,7 @@ export default function HomePage() {
         <FadeIn className="relative mx-auto text-center w-full" y={20}>
           <div className="flex items-center justify-center gap-4 mb-8">
             <div className="h-px w-16" style={{ background: 'linear-gradient(to right, transparent, rgba(212,168,67,0.45))' }} />
-            <span className="text-[10px] tracking-[0.55em] uppercase" style={{ color: 'rgba(212,168,67,0.5)' }}>命 · 运 · 观</span>
+            <span className="text-[14px] tracking-[0.55em] uppercase" style={{ color: 'rgba(212,168,67,0.5)' }}>命 · 运 · 观</span>
             <div className="h-px w-16" style={{ background: 'linear-gradient(to left, transparent, rgba(212,168,67,0.45))' }} />
           </div>
           <div className="space-y-3" style={{ maxWidth: '840px', margin: '0 auto' }}>
@@ -624,14 +624,14 @@ export default function HomePage() {
               { text: '而在于不断认识自己', size: 'clamp(24px, 3vw, 40px)', color: 'rgba(218,230,248,0.8)', delay: 0.34 },
             ].map((line, i) => (
               <motion.p key={i}
-                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+                initial={false} whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: line.delay }}
                 className="tracking-wider" style={{ fontSize: line.size, color: line.color, fontWeight: 400 }}>
                 {line.text}
               </motion.p>
             ))}
             <motion.p
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+              initial={false} whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.45 }}
               className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold`}
               style={{ fontSize: 'clamp(24px, 3.4vw, 48px)', letterSpacing: '0.05em', lineHeight: 1.35 }}>
@@ -651,13 +651,13 @@ export default function HomePage() {
         <FadeIn className="text-center mb-14">
           <div className="flex items-center justify-center gap-3 mb-3">
             <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-            <span className="text-[10px] tracking-[0.4em] uppercase" style={{ color: c.goldSolid, opacity: 0.7 }}>Curriculum</span>
+            <span className="text-[14px] tracking-[0.4em] uppercase" style={{ color: c.goldSolid, opacity: 0.7 }}>Curriculum</span>
             <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
           </div>
           <div className="text-2xl lg:text-3xl font-bold mb-2 tracking-[0.15em]" style={{ color: c.textPrimary }}>
             倪师方法论 · 渐次展开
           </div>
-          <div className="text-xs lg:text-sm tracking-[0.1em]" style={{ color: c.textMuted }}>
+          <div className="text-[13px] lg:text-sm tracking-[0.1em]" style={{ color: c.textMuted }}>
             从紫微入门，逐步开放天纪 / 地纪 / 人纪学习模块
           </div>
         </FadeIn>
@@ -682,7 +682,7 @@ export default function HomePage() {
               const ready = s.status === 'ready';
               return (
                 <motion.div key={s.key}
-                  initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                  initial={false} whileInView={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.15, duration: 0.5 }}
                   viewport={{ once: true }}
                   className="relative flex flex-row lg:flex-col items-center lg:items-center text-left lg:text-center gap-4 lg:gap-0">
@@ -698,8 +698,8 @@ export default function HomePage() {
                     }}>
                     <span className="text-2xl">{s.icon}</span>
                     {ready && (
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white"
-                        style={{ background: '#10b981', boxShadow: '0 2px 6px rgba(16,185,129,0.4)' }}>
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[14px] text-white"
+                        style={{ background: 'var(--sihua-lu)', color: 'var(--bg-0)', boxShadow: '0 2px 6px color-mix(in srgb, var(--sihua-lu) 40%, transparent)' }}>
                         ✓
                       </div>
                     )}
@@ -708,8 +708,8 @@ export default function HomePage() {
                   <div className="flex-1 lg:flex-none flex flex-col items-start lg:items-center min-w-0">
                     {/* 顶行：时间标签 + 板块名 + note（手机端 inline；桌面端依然分行） */}
                     <div className="flex items-baseline gap-2 lg:flex-col lg:gap-0 lg:mb-1">
-                      <div className="text-[10px] tracking-[0.25em] lg:mb-1.5"
-                        style={{ color: ready ? '#10b981' : c.textMuted, fontWeight: 500 }}>
+                      <div className="text-[14px] tracking-[0.25em] lg:mb-1.5"
+                        style={{ color: ready ? 'var(--sihua-lu)' : c.textMuted, fontWeight: 500 }}>
                         {s.when}
                       </div>
                       <div className="text-base lg:text-xl font-semibold tracking-[0.15em]"
@@ -717,7 +717,7 @@ export default function HomePage() {
                         {s.name}
                       </div>
                       {s.note && (
-                        <div className="text-[9px] tracking-[0.15em] px-2 py-0.5 rounded-full lg:hidden"
+                        <div className="text-[14px] tracking-[0.15em] px-2 py-0.5 rounded-full lg:hidden"
                           style={{
                             color: c.goldSolid,
                             background: theme === 'dark' ? 'rgba(184,146,42,0.1)' : 'rgba(184,146,42,0.08)',
@@ -730,7 +730,7 @@ export default function HomePage() {
                     </div>
                     {/* 桌面专属 note（手机已在顶行 inline 展示）*/}
                     {s.note && (
-                      <div className="hidden lg:block text-[9px] tracking-[0.15em] mb-1.5 px-2 py-0.5 rounded-full"
+                      <div className="hidden lg:block text-[14px] tracking-[0.15em] mb-1.5 px-2 py-0.5 rounded-full"
                         style={{
                           color: c.goldSolid,
                           background: theme === 'dark' ? 'rgba(184,146,42,0.1)' : 'rgba(184,146,42,0.08)',
@@ -741,7 +741,7 @@ export default function HomePage() {
                       </div>
                     )}
                     {/* 简介 */}
-                    <div className="text-[11px] lg:text-xs leading-relaxed lg:max-w-[200px] mt-0.5 lg:mt-0"
+                    <div className="text-[14px] leading-relaxed lg:max-w-[200px] mt-0.5 lg:mt-0"
                       style={{ color: c.textSecond }}>
                       {s.desc}
                     </div>
@@ -766,7 +766,7 @@ export default function HomePage() {
                   <FadeIn delay={0}>
                     <div className="flex items-center gap-3 mb-6">
                       <div className="h-px w-8" style={{ background: c.goldLine }} />
-                      <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>{feature.tag}</span>
+                      <span className="text-[14px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>{feature.tag}</span>
                     </div>
                   </FadeIn>
                   <FadeIn delay={0.1}>
@@ -821,7 +821,7 @@ export default function HomePage() {
             <div className="text-center mb-10">
               <div className="flex items-center justify-center gap-3 mb-6">
                 <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Ni Haixia · Philosophy</span>
+                <span className="text-[14px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Ni Haixia · Philosophy</span>
                 <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
               </div>
               <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-5 tracking-tight`}
@@ -837,8 +837,8 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
             {[
               { glyph: '天', label: '先天命运', pct: '⅓', color: c.goldSolid, borderColor: c.goldLine, desc: '紫微斗数所揭示的，是一个人的先天命盘格局——出生时间决定的星曜布局、五行局数、命宫主星。这只是命运的三分之一，是人生的底色，而非全貌。', sub: '命盘 · 星曜 · 五行' },
-              { glyph: '地', label: '地理环境', pct: '⅓', color: 'rgba(96,165,250,0.9)', borderColor: 'rgba(96,165,250,0.3)', desc: '你所在的地理环境、城市、国家、风水格局，乃至家庭背景与社会结构，共同构成了命运的第二个维度。同一命盘，生在不同地方，际遇可以天壤之别。', sub: '地域 · 风水 · 环境' },
-              { glyph: '人', label: '人心意念', pct: '⅓', color: 'rgba(100,216,139,0.9)', borderColor: 'rgba(100,216,139,0.3)', desc: '个人的意志、心态、选择与行动，才是改变命运最主动的力量。倪师强调：了解命盘是为了更好地做人，而不是坐等命运安排。精进自己，是最强的破局之道。', sub: '意志 · 选择 · 行动' },
+              { glyph: '地', label: '地理环境', pct: '⅓', color: 'var(--sihua-quan)', borderColor: 'color-mix(in srgb, var(--sihua-quan) 35%, transparent)', desc: '你所在的地理环境、城市、国家、风水格局，乃至家庭背景与社会结构，共同构成了命运的第二个维度。同一命盘，生在不同地方，际遇可以天壤之别。', sub: '地域 · 风水 · 环境' },
+              { glyph: '人', label: '人心意念', pct: '⅓', color: 'var(--sihua-lu)', borderColor: 'color-mix(in srgb, var(--sihua-lu) 35%, transparent)', desc: '个人的意志、心态、选择与行动，才是改变命运最主动的力量。倪师强调：了解命盘是为了更好地做人，而不是坐等命运安排。精进自己，是最强的破局之道。', sub: '意志 · 选择 · 行动' },
             ].map((item, i) => (
               <FadeIn key={item.glyph} delay={0.1 + i * 0.12}>
                 <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.1 }}
@@ -848,15 +848,15 @@ export default function HomePage() {
                     <div className="text-5xl font-bold leading-none" style={{ color: item.color }}>{item.glyph}</div>
                     <div className="text-right">
                       <div className="text-2xl font-bold" style={{ color: item.color }}>{item.pct}</div>
-                      <div className="text-[9px] mt-0.5 tracking-widest" style={{ color: c.textMuted }}>of life</div>
+                      <div className="text-[14px] mt-0.5 tracking-widest" style={{ color: c.textMuted }}>of life</div>
                     </div>
                   </div>
                   <div className="mb-3">
                     <div className="text-sm font-medium mb-0.5" style={{ color: item.color }}>{item.label}</div>
-                    <div className="text-[10px] tracking-wider" style={{ color: c.textMuted }}>{item.sub}</div>
+                    <div className="text-[14px] tracking-wider" style={{ color: c.textMuted }}>{item.sub}</div>
                   </div>
                   <div className="h-px mb-4" style={{ background: item.borderColor }} />
-                  <p className="text-xs leading-relaxed flex-1" style={{ color: c.textSecond }}>{item.desc}</p>
+                  <p className="text-[13px] leading-relaxed flex-1" style={{ color: c.textSecond }}>{item.desc}</p>
                 </motion.div>
               </FadeIn>
             ))}
@@ -866,7 +866,7 @@ export default function HomePage() {
               <p className="text-sm leading-relaxed" style={{ color: c.textSecond }}>
                 「命运不是人生的全部，加上地理位置和人念，才是。」
               </p>
-              <p className="mt-2 text-[10px] tracking-widest" style={{ color: c.tagText }}>— 倪海厦</p>
+              <p className="mt-2 text-[14px] tracking-widest" style={{ color: c.tagText }}>— 倪海厦</p>
             </div>
           </FadeIn>
         </div>
@@ -880,7 +880,7 @@ export default function HomePage() {
             <div className="text-center mb-10">
               <div className="flex items-center justify-center gap-3 mb-6">
                 <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Master · 1953 – 2012</span>
+                <span className="text-[14px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Master · 1953 – 2012</span>
                 <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
               </div>
               <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-6 tracking-tight`}
@@ -905,9 +905,9 @@ export default function HomePage() {
                 ].map(item => (
                   <div key={item.label} className="text-center rounded-xl px-4 py-3"
                     style={{ border: `1px solid ${c.niDivider}`, background: 'rgba(255,255,255,0.02)' }}>
-                    <div className="text-[10px] tracking-[0.3em] mb-1" style={{ color: c.textFaint }}>{item.label}</div>
+                    <div className="text-[14px] tracking-[0.3em] mb-1" style={{ color: c.textFaint }}>{item.label}</div>
                     <div className="text-2xl font-semibold mb-0.5" style={{ color: c.goldSolid }}>{item.value}</div>
-                    <div className="text-[11px]" style={{ color: c.textMuted }}>{item.sub}</div>
+                    <div className="text-[14px]" style={{ color: c.textMuted }}>{item.sub}</div>
                   </div>
                 ))}
               </div>
@@ -943,7 +943,7 @@ export default function HomePage() {
                   倪师的讲课视频在 B 站、YouTube 与各大平台广泛流传，是新一代命理与中医爱好者公认的入门必修。
                   他不仅是紫微斗数的传承者，更是把传统命理与中医带入现代知识体系的关键人物之一。
                 </p>
-                <p style={{ fontSize: '11px', color: c.textMuted, fontStyle: 'italic', marginTop: '12px' }}>
+                <p style={{ fontSize: '14px', color: c.textMuted, fontStyle: 'italic', marginTop: '12px' }}>
                   本平台所有解读基于倪师《天纪》公开教学讲义、《紫微斗数全书》明版、传统三合派古籍整理而成，
                   仅作文化与个人成长参考。倪师本人与本平台无任何商业关联。
                 </p>
@@ -960,11 +960,11 @@ export default function HomePage() {
                   <div className="flex items-start gap-3 mb-3">
                     <div className="flex-shrink-0 w-5 h-5 rounded-full border flex items-center justify-center mt-0.5"
                       style={{ borderColor: c.goldLine }}>
-                      <span className="text-[9px]" style={{ color: c.goldSolid }}>{i + 1}</span>
+                      <span className="text-[14px]" style={{ color: c.goldSolid }}>{i + 1}</span>
                     </div>
                     <h3 className="text-sm font-medium leading-relaxed" style={{ color: c.goldSolid }}>{teaching.title}</h3>
                   </div>
-                  <p className="text-xs leading-relaxed pl-8" style={{ color: c.textSecond }}>{teaching.body}</p>
+                  <p className="text-[13px] leading-relaxed pl-8" style={{ color: c.textSecond }}>{teaching.body}</p>
                 </motion.div>
               </FadeIn>
             ))}
@@ -984,7 +984,7 @@ export default function HomePage() {
             <FadeIn>
               <div className="flex items-center justify-center gap-3 mb-6">
                 <div className="h-px w-8" style={{ background: c.goldLine }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Compatibility · Analysis</span>
+                <span className="text-[14px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Compatibility · Analysis</span>
                 <div className="h-px w-8" style={{ background: c.goldLine }} />
               </div>
               <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-4 tracking-tight`}
@@ -998,7 +998,7 @@ export default function HomePage() {
               <div className="flex justify-center gap-3 flex-wrap mb-6">
                 {['感情匹配度分析', '合伙创业评估', '亲子缘分解读', '婚前相性评估'].map(item => (
                   <span key={item} style={{
-                    fontSize: '12px', padding: '5px 14px', borderRadius: '20px',
+                    fontSize: '14px', padding: '5px 14px', borderRadius: '20px',
                     background: theme === 'dark' ? 'rgba(212,168,67,0.08)' : 'rgba(212,168,67,0.12)',
                     border: `1px solid ${c.goldLine}`,
                     color: c.goldSolid,
@@ -1027,7 +1027,7 @@ export default function HomePage() {
       {/* ══ 最终 CTA ══════════════════════════════════════ */}
       <section className="relative z-10 py-40 px-6 text-center" style={{ background: c.altSection }}>
         <FadeIn>
-          <p className="text-[10px] tracking-[0.6em] uppercase mb-6" style={{ color: c.tagText }}>开始你的命盘之旅</p>
+          <p className="text-[14px] tracking-[0.6em] uppercase mb-6" style={{ color: c.tagText }}>开始你的命盘之旅</p>
           <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-8 tracking-tight leading-tight`}
             style={{ fontSize: 'clamp(32px, 5vw, 60px)' }}>
             你的紫微命盘<br />等你解读
@@ -1047,7 +1047,7 @@ export default function HomePage() {
             <motion.a
               href="/knowledge"
               whileHover={{ scale: 1.02 }}
-              className="text-xs tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              className="text-[13px] tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
               style={{
                 color: c.goldSolid,
                 border: `1px solid ${c.goldLine}`,
@@ -1059,7 +1059,7 @@ export default function HomePage() {
             <motion.a
               href="/library"
               whileHover={{ scale: 1.02 }}
-              className="text-xs tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              className="text-[13px] tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
               style={{
                 color: c.goldSolid,
                 border: `1px solid ${c.goldLine}`,
@@ -1071,7 +1071,7 @@ export default function HomePage() {
             <motion.a
               href="/qiming"
               whileHover={{ scale: 1.02 }}
-              className="text-xs tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              className="text-[13px] tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
               style={{
                 color: c.goldSolid,
                 border: `1px solid ${c.goldLine}`,
@@ -1090,8 +1090,8 @@ export default function HomePage() {
 
         {/* 4 板块导航占位（已上线 + 即将开放）*/}
         <div className="max-w-4xl mx-auto mb-8">
-          <div className="text-[9px] tracking-[0.3em] text-center mb-4 uppercase"
-            style={{ color: c.textMuted, opacity: 0.6 }}>
+          <div className="text-[14px] tracking-[0.3em] text-center mb-4 uppercase"
+            style={{ color: c.textMuted, opacity: 1 }}>
             倪师方法论 · 学术体系
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
@@ -1107,7 +1107,7 @@ export default function HomePage() {
                     background: ready ? c.starBg : 'transparent',
                     border: `1px ${ready ? 'solid' : 'dashed'} ${ready ? c.goldLine : c.navBorder}`,
                     cursor: ready ? 'pointer' : 'not-allowed',
-                    opacity: ready ? 1 : 0.5,
+                    opacity: 1,
                     textDecoration: 'none',
                   }}
                 >
@@ -1115,8 +1115,8 @@ export default function HomePage() {
                     style={{ color: ready ? c.goldSolid : c.textMuted }}>
                     {s.name}
                   </div>
-                  <div className="text-[9px] tracking-wider"
-                    style={{ color: ready ? '#10b981' : c.textMuted }}>
+                  <div className="text-[14px] tracking-wider"
+                    style={{ color: ready ? 'var(--sihua-lu)' : c.textMuted }}>
                     {ready ? '✓ 已上线' : `${s.when} 开放`}
                   </div>
                 </a>
@@ -1126,15 +1126,15 @@ export default function HomePage() {
         </div>
 
         <div className="text-center">
-          <p className="text-[10px] tracking-wider mb-3" style={{ color: c.footerText }}>
+          <p className="text-[14px] tracking-wider mb-3" style={{ color: c.footerText }}>
             紫微命盘 · 基于倪海厦正宗体系 · 仅供参考，命运掌握在自己手中
           </p>
-          <p className="text-[10px] tracking-wider mb-3 max-w-2xl mx-auto leading-relaxed"
-            style={{ color: c.footerText, opacity: 0.85 }}>
+          <p className="text-[14px] tracking-wider mb-3 max-w-2xl mx-auto leading-relaxed"
+            style={{ color: c.footerText, opacity: 1 }}>
             本平台基于中国传统文化研究，仅提供学习参考。<br className="sm:hidden" />
             不构成任何医疗、投资、法律或重大决策建议。
           </p>
-          <p className="text-[10px] tracking-wider" style={{ color: c.footerText }}>
+          <p className="text-[14px] tracking-wider" style={{ color: c.footerText }}>
             <a href="/terms" style={{ color: c.footerText, textDecoration: 'underline' }}>服务条款</a>
             {' · '}
             <a href="/privacy" style={{ color: c.footerText, textDecoration: 'underline' }}>隐私政策</a>
