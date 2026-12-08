@@ -14,10 +14,12 @@ import {
   AiUpstreamError,
   getAiConfig,
   streamChat,
+  userKeyFrom,
   type AiConfig,
   type ChatMessage,
 } from './deepseek';
 import { clientKey, takeRateLimitSlot } from './rate-limit';
+import { consumeQuota, quotaMessage } from './quota';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 
 /** 请求不合法（前端会显示通用的失败提示） */
@@ -108,13 +110,18 @@ export async function aiStreamHandler(
 ): Promise<Response> {
   let cfg: AiConfig;
   try {
-    cfg = getAiConfig();
+    cfg = getAiConfig(userKeyFrom(req));
   } catch (e) {
     return errorStream((e as Error).message);
   }
 
   if (!takeRateLimitSlot(clientKey(req), cfg.rateLimitPerMinute)) {
     return errorStream(`请求过于频繁（每分钟最多 ${cfg.rateLimitPerMinute} 次），请稍后再试。`);
+  }
+
+  // 每日免费额度（自带密钥的不计）
+  if (!consumeQuota(req, 'interpret', cfg.usingUserKey)) {
+    return errorStream(quotaMessage('interpret'));
   }
 
   let body: unknown;

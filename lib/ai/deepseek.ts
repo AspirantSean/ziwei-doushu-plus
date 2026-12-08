@@ -17,6 +17,8 @@ export class AiUpstreamError extends Error {
 
 export interface AiConfig {
   apiKey: string;
+  /** 是否用的是用户自带的密钥（自带密钥不计免费额度） */
+  usingUserKey: boolean;
   baseUrl: string;
   model: string;
   maxTokens: number;
@@ -30,16 +32,28 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
-export function getAiConfig(): AiConfig {
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+/**
+ * 取 AI 配置。优先级：用户自带的密钥（请求头 x-user-api-key）> 服务端的 DEEPSEEK_API_KEY。
+ * 用户密钥只存在其浏览器里、随请求带上，服务端不保存。
+ */
+export function getAiConfig(userKey?: string | null): AiConfig {
+  const user = userKey?.trim();
+  const apiKey = user || process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey) throw new AiConfigError('服务端未配置 DEEPSEEK_API_KEY');
   return {
     apiKey,
+    usingUserKey: !!user,
     baseUrl: (process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com/v1').replace(/\/+$/, ''),
     model: process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat',
     maxTokens: intEnv('AI_MAX_TOKENS', 3000, 256, 8192),
     rateLimitPerMinute: intEnv('AI_RATE_LIMIT_PER_MINUTE', 20, 1, 600),
   };
+}
+
+/** 从请求头取用户自带的密钥 */
+export function userKeyFrom(req: Request): string | null {
+  const k = req.headers.get('x-user-api-key');
+  return k && /^sk-[A-Za-z0-9]{10,}$/.test(k) ? k : null;
 }
 
 /** 把上游 HTTP 状态与错误正文翻成命主/运维看得懂的中文 */

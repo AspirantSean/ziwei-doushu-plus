@@ -48,6 +48,9 @@ COPY --from=builder /app/.next/static ./.next/static
 # 仓库当前没有 public/ 目录；以后若新增静态资源目录，取消下面这行注释：
 # COPY --from=builder /app/public ./public
 
+# SQLite 数据目录；挂卷时由宿主机目录覆盖，这里预建并授权，避免非 root 用户写不进去
+RUN mkdir -p /app/data && chown nextjs:nodejs /app/data
+
 USER nextjs
 
 EXPOSE 3000

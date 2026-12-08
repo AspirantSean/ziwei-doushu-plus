@@ -1,0 +1,51 @@
+/**
+ * 免费额度（Q27-A）：每人每天起名 3 次、解读 20 次。自带密钥的不计。
+ *
+ * 用户键 = 浏览器 ID（x-user-id 请求头，前端生成一个随机 UUID 存 localStorage）。
+ * 不按 IP：朋友的手机和电脑 IP 会变，按 IP 会误伤。没有浏览器 ID 时退化为 IP。
+ * 用量存 SQLite（lib/server/db），服务重启不丢。
+ */
+import { getUsage, incrementUsage } from '@/lib/server/db';
+
+export const QUOTAS = { qiming: 3, interpret: 20 } as const;
+export type QuotaKind = keyof typeof QUOTAS;
+
+export interface QuotaState {
+  kind: QuotaKind;
+  used: number;
+  limit: number;
+  remaining: number;
+}
+
+export function userKeyFrom(req: Request): string {
+  const id = req.headers.get('x-user-id');
+  if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return `u:${id}`;
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'local';
+  return `ip:${ip}`;
+}
+
+/** 查用量（不计数） */
+export function checkQuota(req: Request, kind: QuotaKind): QuotaState {
+  const used = getUsage(userKeyFrom(req), kind);
+  const limit = QUOTAS[kind];
+  return { kind, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+/**
+ * 先检查，够就计一次；不够返回 null。
+ * 自带密钥的请求不计（它们花的是用户自己的钱）。
+ */
+export function consumeQuota(req: Request, kind: QuotaKind, hasUserKey: boolean): QuotaState | null {
+  if (hasUserKey) return { kind, used: 0, limit: QUOTAS[kind], remaining: QUOTAS[kind] };
+  const key = userKeyFrom(req);
+  const used = getUsage(key, kind);
+  if (used >= QUOTAS[kind]) return null;
+  const now = incrementUsage(key, kind);
+  return { kind, used: now, limit: QUOTAS[kind], remaining: Math.max(0, QUOTAS[kind] - now) };
+}
+
+export function quotaMessage(kind: QuotaKind): string {
+  return kind === 'qiming'
+    ? '今日免费起名次数已用完（每天 3 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。'
+    : '今日免费解读次数已用完（每天 20 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。';
+}

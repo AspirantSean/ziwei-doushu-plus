@@ -46,9 +46,9 @@ export function pickFinal(list: Accepted[], gender: NamingRequest['gender']): Na
   return Array.from(chosen).sort((a, b) => order.indexOf(a.tag) - order.indexOf(b.tag) || b.scores.total - a.scores.total);
 }
 
-export async function generateNames(req: NamingRequest): Promise<NamingResult> {
+export async function generateNames(req: NamingRequest, userKey?: string | null): Promise<NamingResult> {
   const ctx = buildContext(req);
-  const cfg = getAiConfig();
+  const cfg = getAiConfig(userKey);
 
   const want = req.gender === 'unknown' ? TARGET_COUNT + UNKNOWN_QUOTA.neutral : TARGET_COUNT;
   const accepted: Accepted[] = [];

@@ -6,11 +6,12 @@ import NameCard from '@/components/qiming/NameCard';
 import MethodNotes from '@/components/qiming/MethodNotes';
 import NamingOptions, { DEFAULT_OPTIONS, type NamingOptions as Options } from '@/components/qiming/NamingOptions';
 import { useTheme } from '@/components/ThemeProvider';
+import SettingsPanel from '@/components/SettingsPanel';
 import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history';
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
 import { exportFilename, exportSheets } from '@/lib/qiming/export';
 import { buildXlsx, downloadBlob } from '@/lib/qiming/xlsx';
-import { postStream } from '@/lib/ai/stream-client';
+import { postStream, jsonHeaders } from '@/lib/ai/stream-client';
 import type { NameCandidate, NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
 
 /**
@@ -130,7 +131,7 @@ export default function QimingPage() {
     try {
       const res = await fetch('/api/qiming', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: jsonHeaders(),
         body: JSON.stringify(request),
       });
       const data = (await res.json().catch(() => null)) as (NamingResult & { error?: string }) | null;
@@ -230,6 +231,7 @@ export default function QimingPage() {
         <span style={{ fontSize: 12, color: 'var(--ac)', letterSpacing: '0.2em' }}>宝宝起名</span>
         <div style={{ flex: 1 }} />
         <span style={{ fontSize: 11, color: 'var(--tx-3)' }}>录父母信息 · 得候选好名</span>
+        <SettingsPanel />
       </header>
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px 80px' }}>

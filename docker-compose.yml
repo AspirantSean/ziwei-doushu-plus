@@ -17,4 +17,8 @@ services:
     ports:
       # 端口固定为 3001（本机 3000 已被另一个项目占用）；容器内仍是 3000。
       - "3001:3000"
+    # 用户数据（找回码同步、额度用量）存在这个目录的 SQLite 文件里。
+    # 不挂卷容器重建就丢；备份就是复制宿主机的 ./data/ziwei.db。
+    volumes:
+      - ./data:/app/data
     restart: unless-stopped

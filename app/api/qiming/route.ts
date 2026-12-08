@@ -1,4 +1,5 @@
-import { AiConfigError, AiUpstreamError } from '@/lib/ai/deepseek';
+import { AiConfigError, AiUpstreamError, userKeyFrom } from '@/lib/ai/deepseek';
+import { consumeQuota, quotaMessage } from '@/lib/ai/quota';
 import { generateNames, NamingInputError } from '@/lib/qiming/generate';
 import type { NamingRequest } from '@/lib/qiming/types';
 
@@ -23,7 +24,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    return Response.json(await generateNames(body as NamingRequest));
+    const userKey = userKeyFrom(req);
+    // 每日免费额度：起名 3 次/日；自带密钥的不计
+    if (!consumeQuota(req, 'qiming', !!userKey)) {
+      return Response.json({ error: quotaMessage('qiming') }, { status: 429 });
+    }
+    return Response.json(await generateNames(body as NamingRequest, userKey));
   } catch (e) {
     if (e instanceof NamingInputError) return Response.json({ error: e.message }, { status: 400 });
     const friendly = e instanceof AiConfigError || e instanceof AiUpstreamError

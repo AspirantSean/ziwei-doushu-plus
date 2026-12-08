@@ -29,6 +29,31 @@ function parseLine(line: string): string | null {
   }
 }
 
+/** 用户自带的密钥（存在浏览器里），随请求带上；服务端优先用它 */
+export function userApiKey(): string | null {
+  try { return localStorage.getItem('ziwei_user_api_key'); } catch { return null; }
+}
+
+/** 浏览器 ID：随机 UUID，存 localStorage。用于每日免费额度计数（不按 IP，IP 会变） */
+const UID_KEY = 'ziwei_user_id';
+export function browserId(): string {
+  let id = '';
+  try { id = localStorage.getItem(UID_KEY) ?? ''; } catch { /* 不可用 */ }
+  if (!id) {
+    id = (crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2));
+    try { localStorage.setItem(UID_KEY, id); } catch { /* ignore */ }
+  }
+  return id;
+}
+
+/** 带上用户密钥与浏览器 ID 的 JSON 请求头 */
+export function jsonHeaders(): Record<string, string> {
+  const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-user-id': browserId() };
+  const k = userApiKey();
+  if (k) h['x-user-api-key'] = k;
+  return h;
+}
+
 /**
  * POST 一个 JSON，按行缓冲解析 SSE 流。一个网络 chunk 可能只带半行 data: {...，
  * 攒到换行再解析，否则会丢字。
@@ -38,7 +63,7 @@ export async function postStream(url: string, body: unknown, cb: StreamCallbacks
   try {
     res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders(),
       body: JSON.stringify(body),
       signal,
     });
