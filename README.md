@@ -645,7 +645,24 @@ npm test            # 排盘引擎回归（768 盘 × 紫微铁律、夏令时�
 
 每次 push 与 PR 都会在 GitHub Actions 上跑同一套（见 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)）。
 
-> **注意：开源版不含后端 API 路由。**排盘、命盘展示、合盘起盘都在浏览器里用本仓库的引擎完成，**不需要任何 API Key**。AI 解读（`/api/interpret`）和合盘 AI 分析（`/api/heming`）需要你自己实现接口；没实现之前，这两处会直接提示「开源版不含该接口」，配置 API Key 也不会变成可用（#30 就是这个原因）。
+> **关于 AI 功能与 API Key。**排盘、命盘展示、合盘起盘都在浏览器里用本仓库的引擎完成，**不需要任何 API Key**。AI 解读（`/api/interpret`）、合盘 AI 分析（`/api/heming`）和宝宝起名（`/api/qiming`）走服务端接口，需要在 `.env.local` 里配置 `DEEPSEEK_API_KEY`（见 `.env.example`）；没配置时这三处会提示未配置。
+
+### AI 功能：命盘解读、合盘分析、宝宝起名
+
+三个接口都调用 DeepSeek（OpenAI 兼容协议），密钥只在服务端读取。
+
+| 页面 | 接口 | 做什么 |
+|---|---|---|
+| `/chart`、`/heming` 的追问 | `POST /api/interpret` | 按倪师体系解读命盘，流式返回 |
+| `/heming` | `POST /api/heming` | 两张命盘的合盘分析，流式返回，挂上 `lib/ziwei/heming-knowledge.ts` 的方法论 |
+| `/qiming` | `POST /api/qiming` | 录入父母双方信息，为即将出生的宝宝生成候选名字，非流式返回 JSON |
+
+**宝宝起名的分工**：AI 只负责取意、写寓意；一切能核实的事都由程序做——字是否在字库、出处是否在公版诗文里逐字存在、康熙笔画、五行、生肖字根、谐音、五格。AI 提交的候选逐个过校验，不过的丢弃，不够数自动补要。
+
+- 排序主干只用不依赖孩子出生时间的方法（字义与出处、音律、字形、生肖字根）；八字喜用神按预产期范围逐日估算，只作参考并标明需复核；不给孩子排紫微盘。
+- 五格剖象默认关闭，打开后才计算并作为筛选条件——倪师在《天纪》第一讲对按笔画数论吉凶的姓名学持保留态度，见 `lib/qiming/wuge.ts` 文件头。
+- 数据来源、口径与许可见 [`lib/qiming/data/README.md`](./lib/qiming/data/README.md)。克隆后需先 `npm run qiming:build` 生成字库与语料（会下载公版诗文到 `scripts/qiming/.cache/`）。
+- 手动冒烟：`npx tsx scripts/qiming-smoke.ts http://localhost:3001`。
 
 ---
 

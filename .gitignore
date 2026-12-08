@@ -7,3 +7,11 @@ dist/
 *.tsbuildinfo
 .DS_Store
 node_modules
+
+# 起名语料下载缓存（npm run qiming:build 会自动重建）
+scripts/qiming/.cache/
+
+# IDE 与其它包管理器的本地文件
+.idea/
+pnpm-lock.yaml
+pnpm-workspace.yaml

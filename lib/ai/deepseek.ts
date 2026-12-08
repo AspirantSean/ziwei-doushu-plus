@@ -1,0 +1,204 @@
+/**
+ * DeepSeek（OpenAI 兼容协议）流式调用。只用 Node 内置 fetch，不引入额外 SDK。
+ *
+ * 上游返回的是 SSE：每行 `data: {json}`，以 `data: [DONE]` 结束；
+ * 增量文本在 choices[0].delta.content（reasoner 模型另有 delta.reasoning_content，不取）。
+ */
+export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+/** 配置缺失（没配 Key 等），提示运维怎么修 */
+export class AiConfigError extends Error {}
+/** 上游出错（鉴权、余额、限流、服务端错误、超时） */
+export class AiUpstreamError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+export interface AiConfig {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  maxTokens: number;
+  /** 每个来源 IP 每分钟最多请求数 */
+  rateLimitPerMinute: number;
+}
+
+function intEnv(name: string, fallback: number, min: number, max: number): number {
+  const n = Number(process.env[name]);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(n)));
+}
+
+export function getAiConfig(): AiConfig {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (!apiKey) throw new AiConfigError('服务端未配置 DEEPSEEK_API_KEY');
+  return {
+    apiKey,
+    baseUrl: (process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com/v1').replace(/\/+$/, ''),
+    model: process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat',
+    maxTokens: intEnv('AI_MAX_TOKENS', 3000, 256, 8192),
+    rateLimitPerMinute: intEnv('AI_RATE_LIMIT_PER_MINUTE', 20, 1, 600),
+  };
+}
+
+/** 把上游 HTTP 状态与错误正文翻成命主/运维看得懂的中文 */
+export function describeUpstreamError(status: number, detail: string): string {
+  const byStatus: Record<number, string> = {
+    400: '请求参数有误',
+    401: 'DeepSeek API Key 无效或已失效，请在服务端检查 DEEPSEEK_API_KEY',
+    402: 'DeepSeek 账户余额不足，请前往 DeepSeek 平台充值',
+    422: '请求参数不合法',
+    429: 'DeepSeek 请求过于频繁，请稍后再试',
+    500: 'DeepSeek 服务暂时不可用，请稍后再试',
+    503: 'DeepSeek 服务繁忙，请稍后再试',
+  };
+  const head = byStatus[status] ?? `DeepSeek 返回错误（HTTP ${status}）`;
+  return detail ? `${head}：${detail}` : head;
+}
+
+const IDLE_TIMEOUT_MS = 60_000;
+
+/**
+ * 非流式调用，要求模型直接返回一个 JSON 对象（DeepSeek 的 JSON 输出模式；
+ * reasoner 系列不支持该参数，靠提示词约束）。用于需要结构化结果的场景，如起名。
+ */
+export async function chatJson<T = unknown>(
+  messages: ChatMessage[],
+  cfg: AiConfig,
+  opts: { timeoutMs?: number; maxTokens?: number; temperature?: number } = {},
+): Promise<T> {
+  const isReasoner = cfg.model.includes('reasoner');
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages,
+        stream: false,
+        max_tokens: opts.maxTokens ?? cfg.maxTokens,
+        temperature: opts.temperature ?? 0.9,
+        ...(isReasoner ? {} : { response_format: { type: 'json_object' } }),
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
+    });
+  } catch (e) {
+    throw new AiUpstreamError(`无法连接 DeepSeek：${(e as Error)?.message ?? e}`);
+  }
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body?.error?.message === 'string' ? body.error.message : '';
+    } catch { /* 上游没给 JSON 就不带细节 */ }
+    throw new AiUpstreamError(describeUpstreamError(res.status, detail), res.status);
+  }
+  const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
+  const content = body?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string' || !content.trim()) throw new AiUpstreamError('DeepSeek 返回了空内容');
+  try {
+    return JSON.parse(content) as T;
+  } catch {
+    throw new AiUpstreamError('DeepSeek 返回的内容不是合法 JSON');
+  }
+}
+
+/**
+ * 调用 DeepSeek 并逐段回调增量文本。
+ * @param signal 外部中止信号（客户端断开等）；触发后静默返回，不算错误
+ */
+export async function streamChat(
+  messages: ChatMessage[],
+  cfg: AiConfig,
+  onDelta: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const isReasoner = cfg.model.includes('reasoner');
+  const idle = new AbortController();
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  const touch = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => idle.abort(), IDLE_TIMEOUT_MS);
+  };
+  touch();
+
+  const combined = typeof AbortSignal.any === 'function' && signal
+    ? AbortSignal.any([signal, idle.signal])
+    : (signal ?? idle.signal);
+
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages,
+        stream: true,
+        stream_options: { include_usage: true },
+        max_tokens: cfg.maxTokens,
+        // reasoner 系列不支持采样参数，传了会被拒
+        ...(isReasoner ? {} : { temperature: 0.8 }),
+      }),
+      signal: combined,
+    });
+  } catch (e) {
+    clearTimeout(idleTimer);
+    if (signal?.aborted) return;
+    if (idle.signal.aborted) throw new AiUpstreamError('DeepSeek 响应超时，请稍后再试');
+    throw new AiUpstreamError(`无法连接 DeepSeek：${(e as Error)?.message ?? e}`);
+  }
+
+  if (!res.ok) {
+    clearTimeout(idleTimer);
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body?.error?.message === 'string' ? body.error.message : '';
+    } catch { /* 上游没给 JSON 就不带细节 */ }
+    throw new AiUpstreamError(describeUpstreamError(res.status, detail), res.status);
+  }
+  if (!res.body) {
+    clearTimeout(idleTimer);
+    throw new AiUpstreamError('DeepSeek 未返回响应体');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      touch();
+      buffer += decoder.decode(value, { stream: true });
+
+      // 只处理完整的行；半行留在 buffer 等下一个 chunk
+      let newline: number;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, newline).replace(/\r$/, '');
+        buffer = buffer.slice(newline + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') return;
+
+        let parsed: unknown;
+        try { parsed = JSON.parse(data); } catch { continue; }
+        const delta = (parsed as { choices?: { delta?: { content?: unknown } }[] })?.choices?.[0]?.delta;
+        if (typeof delta?.content === 'string' && delta.content) onDelta(delta.content);
+      }
+    }
+  } catch (e) {
+    if (signal?.aborted) return;
+    if (idle.signal.aborted) throw new AiUpstreamError('DeepSeek 响应超时，请稍后再试');
+    throw new AiUpstreamError(`读取 DeepSeek 响应时中断：${(e as Error)?.message ?? e}`);
+  } finally {
+    clearTimeout(idleTimer);
+    reader.cancel().catch(() => { /* 流已结束或对端已关闭 */ });
+  }
+}

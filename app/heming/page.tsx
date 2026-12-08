@@ -2,7 +2,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
-import { formToBirthInfo } from '@/lib/ziwei/share';
+import { formToBirthInfo, formToSearchParams } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
@@ -261,6 +261,32 @@ export default function HemingPage() {
               >
                 开始合盘分析
               </button>
+              {/* 带着双方出生信息去起名页；信息没填齐时不可点 */}
+              <div style={{ marginTop: '16px' }}>
+                <button
+                  onClick={() => {
+                    const a = formA, b = formB;
+                    if (!a || !b || !isFormReady(a) || !isFormReady(b)) return;
+                    const p = new URLSearchParams();
+                    for (const [prefix, form] of [['f', a], ['m', b]] as const) {
+                      for (const [k, v] of formToSearchParams(form).entries()) p.set(prefix + k, v);
+                    }
+                    router.push(`/qiming?${p.toString()}`);
+                  }}
+                  disabled={!isFormReady(formA) || !isFormReady(formB)}
+                  style={{
+                    fontSize: '13px', padding: '10px 24px',
+                    borderRadius: 'var(--r-pill)',
+                    border: '1px solid var(--ac-bdr)', background: 'transparent',
+                    color: isFormReady(formA) && isFormReady(formB) ? 'var(--ac)' : 'var(--tx-3)',
+                    cursor: isFormReady(formA) && isFormReady(formB) ? 'pointer' : 'not-allowed',
+                    opacity: isFormReady(formA) && isFormReady(formB) ? 1 : 0.6,
+                    transition: 'border-color 0.15s',
+                  }}
+                >
+                  给宝宝起名 →
+                </button>
+              </div>
               {formError && (
                 <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>
                   {formError}

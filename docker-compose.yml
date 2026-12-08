@@ -1,0 +1,20 @@
+services:
+  ziwei-doushu:
+    build:
+      context: .
+      args:
+        # 默认与上面的端口一致；部署到正式域名时在环境变量里覆盖
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3001}
+        # npm 源；海外网络可设为 https://registry.npmjs.org
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    image: ziwei-doushu:latest
+    container_name: ziwei-doushu
+    # 运行时注入 DEEPSEEK_API_KEY 等服务端变量（密钥在运行时读取，不进镜像）。
+    # 文件不存在也能启动，只是 AI 解读入口会提示未配置。
+    env_file:
+      - path: .env.local
+        required: false
+    ports:
+      # 端口固定为 3001（本机 3000 已被另一个项目占用）；容器内仍是 3000。
+      - "3001:3000"
+    restart: unless-stopped

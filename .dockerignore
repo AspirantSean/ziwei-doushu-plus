@@ -1,0 +1,30 @@
+# 依赖与构建产物
+node_modules
+.next
+dist
+*.tsbuildinfo
+
+# Git 与本地配置
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# 部署文件自身
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.yaml
+
+# 与运行时/构建无关的大目录（docs 无 .ts/.tsx；research 已在 tsconfig 中 exclude）
+docs
+research
+
+# 起名语料下载缓存
+scripts/qiming/.cache
+
+# 日志与系统文件
+npm-debug.log*
+yarn-error.log*
+.DS_Store
