@@ -1,5 +1,7 @@
 /**
- * 免费额度（Q27-A）：每人每天起名 3 次、解读 20 次。自带密钥的不计。
+ * 免费额度（Q27-A）：每人每天起名 3 次、解读 20 次、解梦 5 次。自带密钥的不计。
+ * 解梦另立一个额度：词条页对所有访客开放，引来的人不一定排过盘，
+ * AI 的成本要单独封顶，排盘用户也不至于被解梦用光解读次数。
  *
  * 用户键 = 浏览器 ID（x-user-id 请求头，前端生成一个随机 UUID 存 localStorage）。
  * 不按 IP：朋友的手机和电脑 IP 会变，按 IP 会误伤。没有浏览器 ID 时退化为 IP。
@@ -7,7 +9,7 @@
  */
 import { getUsage, incrementUsage } from '@/lib/server/db';
 
-export const QUOTAS = { qiming: 3, interpret: 20 } as const;
+export const QUOTAS = { qiming: 3, interpret: 20, jiemeng: 5 } as const;
 export type QuotaKind = keyof typeof QUOTAS;
 
 export interface QuotaState {
@@ -45,7 +47,11 @@ export function consumeQuota(req: Request, kind: QuotaKind, hasUserKey: boolean)
 }
 
 export function quotaMessage(kind: QuotaKind): string {
-  return kind === 'qiming'
-    ? '今日免费起名次数已用完（每天 3 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。'
-    : '今日免费解读次数已用完（每天 20 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。';
+  if (kind === 'qiming') {
+    return '今日免费起名次数已用完（每天 3 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。';
+  }
+  if (kind === 'jiemeng') {
+    return '今日免费解梦次数已用完（每天 5 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。';
+  }
+  return '今日免费解读次数已用完（每天 20 次）。可以在「设置」里填入自己的 DeepSeek 密钥继续，或明天再来。';
 }

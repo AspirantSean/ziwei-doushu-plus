@@ -10,7 +10,7 @@
  *
  * 表结构（版本化迁移，见 migrate）：
  *   records   用户数据：命盘/起名记录/收藏/解读，按 找回码 索引
- *   usage     用量：按 用户键 + 日期 计数，用于免费额度
+ *   usage     用量：按 用户键 + 日期 计数，用于免费额度（起名 / 解读 / 解梦各算各的）
  */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -44,7 +44,7 @@ function migrate(d: DatabaseSync): void {
       CREATE TABLE IF NOT EXISTS usage (
         user_key    TEXT NOT NULL,               -- 用户键（邀请码 + 浏览器 ID）
         day         TEXT NOT NULL,               -- YYYY-MM-DD（本地日期）
-        kind        TEXT NOT NULL,               -- 'qiming' | 'interpret'
+        kind        TEXT NOT NULL,               -- 'qiming' | 'interpret' | 'jiemeng'（加一种额度不用改表）
         count       INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (user_key, day, kind)
       );

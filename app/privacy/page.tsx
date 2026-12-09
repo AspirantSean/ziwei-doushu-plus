@@ -4,8 +4,8 @@ export const metadata = { title: '隐私政策 · 紫微命盘', description: '�
  * 隐私政策。每一节都要能在代码里找到对应，不写没有的功能：
  *   - 收集的信息   ← BirthForm / NamingOptions 表单字段
  *   - 本地存储     ← localStorage 各键（lib/qiming/history.ts、lib/ai/stream-client.ts、
- *                    components/SettingsPanel.tsx、InsightPanel 缓存）
- *   - 发给 AI 的   ← lib/ai/prompts.ts、lib/qiming/prompt.ts、lib/qiming/explain.ts
+ *                    components/SettingsPanel.tsx、InsightPanel 缓存、lib/jiemeng/history.ts）
+ *   - 发给 AI 的   ← lib/ai/prompts.ts、lib/qiming/prompt.ts、lib/qiming/explain.ts、lib/jiemeng/prompt.ts
  *   - 服务端存储   ← lib/server/db.ts（records / usage 两张表）
  *   - cookie       ← middleware.ts（邀请码）
  * 改动这些代码时，同步改这页。
@@ -29,6 +29,7 @@ export default function PrivacyPage() {
           <strong>请先看这一条：</strong>排盘本身完全在你的浏览器里完成，不联网。
           但只要你点了「AI 解读」「开始合盘」「开始起名」，你填写的出生信息（起名时包括<strong>父母双方</strong>的出生日期、姓名）
           就会<strong>原样发送给 DeepSeek</strong> 用于生成内容。我们不做匿名化，因为去掉这些信息就算不出结果。
+          用「周公解梦」时，发送的是你写下的梦、选中的处境和之后的追问。
           不想发送的话，只用排盘、不用 AI 功能即可。
         </p>
 
@@ -38,6 +39,7 @@ export default function PrivacyPage() {
           <li><strong>排盘</strong>：姓名（选填）、出生公历年月日、出生时间、性别、出生省市</li>
           <li><strong>合盘</strong>：两个人的上述信息</li>
           <li><strong>起名</strong>：父母双方的出生信息与姓名、姓氏、宝宝性别与预产期、避讳字、字辈、已有子女名字、风格偏好</li>
+          <li><strong>解梦</strong>：你写下的梦、选中的处境标签（如孕期、求职或备考）、之后的追问</li>
           <li><strong>可选</strong>：你自己的 DeepSeek 密钥（见第 5 节）</li>
         </ul>
 
@@ -46,6 +48,7 @@ export default function PrivacyPage() {
         <ul style={{ paddingLeft: 24 }}>
           <li>最近的排盘、起名记录、收藏的名字、已生成的解读</li>
           <li>排盘解读的缓存（同一张盘不重复请求）</li>
+          <li>最近的解梦记录（最多 20 条）。梦往往涉及私密的事，所以只存在这里，不上传，也不进找回码同步和备份文件</li>
           <li>主题偏好、一个用于每日额度计数的随机浏览器 ID</li>
           <li>你自己填的 DeepSeek 密钥（如果填了）</li>
         </ul>
@@ -65,6 +68,7 @@ export default function PrivacyPage() {
           <li><strong>合盘分析</strong>：两个人的命盘与你的追问</li>
           <li><strong>起名</strong>：父母双方的出生信息、据此排出的命盘摘要、姓氏与各项偏好</li>
           <li><strong>名字解读</strong>：候选名字、寓意、以及起名时的条件</li>
+          <li><strong>周公解梦</strong>：你写下的梦、选中的处境、追问，以及词条库里对应梦象的古籍原文和白话（服务器从词条库取出后一并发出）</li>
         </ul>
         <p>数据受 DeepSeek 自身的隐私政策约束。我们只发送生成内容所需的最少字段，但如前所述<strong>不做匿名化</strong>。</p>
 

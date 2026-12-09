@@ -1,8 +1,8 @@
 /**
- * /api/interpret 与 /api/heming 共用的处理流程：
+ * /api/interpret、/api/heming、/api/jiemeng 共用的处理流程：
  *   读配置 → 限流 → 读 body → 校验并组装 messages → 以 SSE 流式转发 DeepSeek 的增量。
  *
- * 前端约定的响应格式（三处调用点一致）：
+ * 前端约定的响应格式（各处调用点一致）：
  *   每个增量一行  data: {"delta":{"text":"..."}}
  *   结束标记      data: [DONE]
  *
@@ -19,7 +19,7 @@ import {
   type ChatMessage,
 } from './deepseek';
 import { clientKey, takeRateLimitSlot } from './rate-limit';
-import { consumeQuota, quotaMessage } from './quota';
+import { consumeQuota, quotaMessage, type QuotaKind } from './quota';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 
 /** 请求不合法（前端会显示通用的失败提示） */
@@ -107,7 +107,10 @@ export function asOptionalText(value: unknown, max = 2000): string | undefined {
 export async function aiStreamHandler(
   req: Request,
   buildMessages: (body: unknown) => ChatMessage[],
+  opts: { quota?: QuotaKind } = {},
 ): Promise<Response> {
+  // 默认计入「解读」额度；解梦等另立额度的接口通过 opts.quota 指定
+  const quota: QuotaKind = opts.quota ?? 'interpret';
   let cfg: AiConfig;
   try {
     cfg = getAiConfig(userKeyFrom(req));
@@ -120,8 +123,8 @@ export async function aiStreamHandler(
   }
 
   // 每日免费额度（自带密钥的不计）
-  if (!consumeQuota(req, 'interpret', cfg.usingUserKey)) {
-    return errorStream(quotaMessage('interpret'));
+  if (!consumeQuota(req, quota, cfg.usingUserKey)) {
+    return errorStream(quotaMessage(quota));
   }
 
   let body: unknown;

@@ -10,13 +10,17 @@ dist/
 # 起名语料下载缓存（npm run qiming:build 会自动重建）
 scripts/qiming/.cache/
 
+# 解梦的取文缓存与审阅文档（npm run jiemeng:import / jiemeng:review 会自动重建）
+scripts/jiemeng/.cache/
+
 # IDE 与其它包管理器的本地文件
 .idea/
 pnpm-lock.yaml
 pnpm-workspace.yaml
 
-# SQLite 数据库（用户数据，备份就是复制这个文件）
-data/
+# SQLite 数据库（用户数据，备份就是复制这个文件）。只指仓库根目录的 data/；
+# lib/ 下面各模块的 data/ 是要入库的源码数据
+/data/
 
 # 设计检查技能的本地状态（发牌记录、无头浏览器配置），不入库
 .taste-skill/

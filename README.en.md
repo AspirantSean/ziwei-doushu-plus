@@ -32,7 +32,19 @@ This repo is an open snapshot of the engine behind [ouranic.cn](https://ouranic.
 >
 > Zi Wei Dou Shu has known limits when it comes to family relations (parents, siblings, children and so on). In *Tian Ji*, Master Ni Haixia said that "Dou Shu has always been somewhat weaker at reading family relations" ([lecture 2, part 1 · 00:25:27](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=1527)). Among traditional methods, Tie Ban Shen Shu has its own strengths in checking family relations ([00:03:15](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=195)); Master Ni still kept Zi Wei Dou Shu at the core because it can be read together with geography, surroundings and human affairs, forming a complete system that knows the heavens above, the earth below and human affairs in between ([00:25:43](https://www.bilibili.com/video/BV1KJsLekEfA?p=3&t=1543)). Readings about family relations are therefore for reference only; the Parents, Siblings and Children sections on [ouranic.cn](https://ouranic.cn/?from=gh-readme-en) carry the same note.
 
-## Latest update (2026-12-06)
+## Latest update (2026-12-09)
+
+**New: Zhou Gong's Dream Interpretation** (`/jiemeng`, in Chinese). You write down a dream. The program first picks out the dream symbols and looks up what the folk *Zhou Gong Jie Meng* says about them; the AI then relates those old sayings to your situation, with a separate "modern perspective" section so the two lines never blur.
+
+- **Dictionary**　150 common dream symbols in 12 categories (animals, people, body, daily life and so on). Each entry has two clearly separated layers: classical lines quoted verbatim from the folk *Zhou Gong Jie Meng* (27 chapters, 988 lines, public domain) and a plain-language summary written by this site. Every line for a symbol is kept, auspicious and ominous alike; suspected typos are kept as written and annotated; where the book has nothing, the entry says so.
+- **Pages**　an overview page, 12 category pages and 150 entry pages, all statically generated and listed in the sitemap. Entry pages carry only the traditional material and related symbols; the "modern perspective" appears only in the AI reading.
+- **Division of labour**　finding symbols and looking up the old sayings is done by code, with no AI call and no quota. The AI only relates them to the dreamer: 500–800 characters per reading, with follow-up questions. When no symbol is found, the reading says outright that it has no classical basis. Dream readings have their own daily allowance of 5 and do not eat into the chart-reading quota.
+- **Records**　dream records stay in the user's own browser: never uploaded, never included in backups.
+- Sources, editorial rules and licensing: `lib/jiemeng/data/README.md` (in Chinese). The dictionary and the prompt are site content and are not part of the open-source snapshot.
+
+**Chart reading panel: tabs are now views.** Clicking a topic tab used to append another full reading to the same chat log, so the panel kept growing. Each of the six topics now has its own reading and its own follow-up thread, and clicking a tab swaps the whole panel. Clicking a palace opens its own view instead of covering a topic, and you can switch away while a reading is still streaming; it finishes in the background.
+
+### Previous update (2026-12-06) · Final merged notes from three AIs
 
 **The final merged edition** brings together the notes on all 17 episodes of Ni Haixia's *Tian Ji* lectures on Zi Wei Dou Shu, covering **613 blocks and 26,337 statements**. We lined up what GPT-6.2 Astra, Kimi K3.1 Pro and DeepSeek V4.1 Flash wrote about the same point and checked each statement against the subtitles or the video. Each entry tells you whose wording we used and how confidently we could establish what was said or shown. Where none of the three got it right, we wrote a new account based on that check.
 
@@ -58,7 +70,7 @@ Each episode has a set of notes to read and a structured JSON file, both in Chin
 </sub></p>
 <!-- /进度图 -->
 
-### Previous update (2026-12-01) · Independent study notes from three AIs
+### Earlier update (2026-12-01) · Independent study notes from three AIs
 
 This round, three AIs — GPT-6.2 Astra, Kimi K3.1 Pro and DeepSeek V4.1 Flash — each studied Ni Haixia's 17 Zi Wei Dou Shu lectures **independently**: 23,282 subtitle lines, each paired with one video frame, split into 613 blocks; each AI wrote Cornell notes block by block without ever seeing the others' notes. The results — **51 Cornell notes** (3 AIs × 17 lectures), **3,121 diagrams** the AIs drew themselves in code, and a three-way comparison for every lecture — are in [`research/nishi-video-reading-sanjia/`](./research/nishi-video-reading-sanjia/README.md) (in Chinese). Below are **80 cases**: the same moment of a lecture, drawn by each of the three.
 

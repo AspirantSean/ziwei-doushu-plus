@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'fra
 import StarField from '@/components/StarField';
 import { useTheme, type Theme } from '@/components/ThemeProvider';
 import SettingsPanel from '@/components/SettingsPanel';
+import DreamTeaser from '@/components/jiemeng/DreamTeaser';
 
 // ─── 滚动入场 wrapper ────────────────────────────────────
 function FadeIn({
@@ -501,6 +502,13 @@ export default function HomePage() {
             className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             宝宝起名
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+            onClick={() => router.push('/jiemeng')}
+            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
+            style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
+            解梦
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
@@ -1024,6 +1032,67 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ══ 周公解梦入口 ══════════════════════════════════════ */}
+      <section className="relative z-10 px-6 md:px-10 lg:px-14 py-14">
+        <div className="mx-auto" style={{ maxWidth: '1280px' }}>
+          <div
+            className="rounded-2xl p-8 md:p-12 text-center"
+            style={{
+              background: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.8)',
+              border: `1px solid ${c.cardBorder}`,
+              boxShadow: c.cardShadow,
+              // 区块里的输入框和按钮用这几个颜色（首页自成一套配色，不走站点的按钮类）
+              '--dream-input-bg': theme === 'dark' ? 'rgba(255,255,255,0.06)' : '#ffffff',
+              '--dream-input-border': c.goldLine,
+              '--dream-input-text': c.textPrimary,
+              '--dream-line': c.goldLine,
+              '--dream-btn-bg': theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(140,100,20,0.1)',
+              '--dream-btn-text': c.goldSolid,
+            } as React.CSSProperties}
+          >
+            <FadeIn>
+              <div className="flex items-center justify-center gap-3 mb-6">
+                <div className="h-px w-8" style={{ background: c.goldLine }} />
+                <span className="text-[14px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Dream · Interpretation</span>
+                <div className="h-px w-8" style={{ background: c.goldLine }} />
+              </div>
+              <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-4 tracking-tight`}
+                style={{ fontSize: 'clamp(26px, 3.5vw, 40px)' }}>
+                周公解梦
+              </h2>
+              <p className="text-sm leading-relaxed mb-8 max-w-lg mx-auto" style={{ color: c.textSecond }}>
+                写下你做的梦，先看民间本《周公解梦》里的旧说，<br className="hidden md:block" />
+                再由 AI 结合你的处境来解。也可以直接查词条。
+              </p>
+              <DreamTeaser />
+              {/* 四个示例胶囊是指向词条页的真链接：手机上导航胶囊是隐藏的，靠这里发现解梦；也兼作首页到词条页的内链 */}
+              <div className="flex justify-center gap-3 flex-wrap mt-6">
+                {[
+                  { label: '梦见蛇', href: '/jiemeng/dongwu/she' },
+                  { label: '梦见掉牙', href: '/jiemeng/shenti/diao-ya' },
+                  { label: '梦见已故亲人', href: '/jiemeng/renwu/yi-gu-qin-ren' },
+                  { label: '梦见被追赶', href: '/jiemeng/dongzuo/bei-zhui-gan' },
+                ].map(item => (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    whileHover={{ scale: 1.02 }}
+                    className="text-[14px] inline-flex items-center px-4 rounded-full"
+                    style={{
+                      minHeight: 44,
+                      background: theme === 'dark' ? 'rgba(212,168,67,0.08)' : 'rgba(212,168,67,0.12)',
+                      border: `1px solid ${c.goldLine}`,
+                      color: c.goldSolid,
+                    }}>
+                    {item.label}
+                  </motion.a>
+                ))}
+              </div>
+            </FadeIn>
+          </div>
+        </div>
+      </section>
+
       {/* ══ 最终 CTA ══════════════════════════════════════ */}
       <section className="relative z-10 py-40 px-6 text-center" style={{ background: c.altSection }}>
         <FadeIn>
@@ -1079,6 +1148,18 @@ export default function HomePage() {
                 textDecoration: 'none',
               }}>
               ✦ 宝宝起名 →
+            </motion.a>
+            <motion.a
+              href="/jiemeng"
+              whileHover={{ scale: 1.02 }}
+              className="text-[13px] tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              style={{
+                color: c.goldSolid,
+                border: `1px solid ${c.goldLine}`,
+                background: 'transparent',
+                textDecoration: 'none',
+              }}>
+              ✦ 周公解梦 →
             </motion.a>
           </div>
         </FadeIn>

@@ -2,26 +2,30 @@
  * 自动生成 sitemap.xml
  *
  * 包含：
- *  - 主页、起盘页、合盘页
+ *  - 主页、起盘页、合盘页、起名页、解梦页
  *  - /library 古籍库（主页 + 3 部古籍 + 章节页）
  *  - /knowledge 知识库（主页 + 14×13 主题页）
+ *  - /jiemeng 周公解梦（总览页 + 分类页 + 词条页）
  */
 
 import type { MetadataRoute } from 'next';
 import { ALL_BOOKS } from '@/lib/classics';
 import { getAllKnowledgeRoutes } from '@/lib/seo/knowledge';
 import { SITE_URL } from '@/lib/site';
+import { ENTRIES, categoryCounts, entryPath } from '@/lib/jiemeng/entries';
 
 const BASE_URL = SITE_URL;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastmod = new Date('2026-04-28');
+  const jiemengMod = new Date('2026-12-09');
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE_URL, priority: 1.0, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/chart`, priority: 0.95, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/heming`, priority: 0.7, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/qiming`, priority: 0.7, changeFrequency: 'weekly', lastModified: lastmod },
+    { url: `${BASE_URL}/jiemeng`, priority: 0.8, changeFrequency: 'weekly', lastModified: jiemengMod },
     { url: `${BASE_URL}/library`, priority: 0.85, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/knowledge`, priority: 0.9, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/terms`, priority: 0.3, changeFrequency: 'monthly', lastModified: lastmod },
@@ -53,5 +57,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: lastmod,
   }));
 
-  return [...staticPages, ...libraryPages, ...knowledgePages];
+  // 周公解梦：总览页在静态页里；这里是分类页和词条页
+  const jiemengCategoryPages: MetadataRoute.Sitemap = categoryCounts()
+    .filter(c => c.written > 0)
+    .map(c => ({
+      url: `${BASE_URL}/jiemeng/${c.slug}`,
+      priority: 0.6,
+      changeFrequency: 'weekly',
+      lastModified: jiemengMod,
+    }));
+
+  const jiemengEntryPages: MetadataRoute.Sitemap = ENTRIES.map(entry => ({
+    url: `${BASE_URL}${entryPath(entry)}`,
+    priority: 0.65,
+    changeFrequency: 'monthly',
+    lastModified: jiemengMod,
+  }));
+
+  return [...staticPages, ...libraryPages, ...knowledgePages, ...jiemengCategoryPages, ...jiemengEntryPages];
 }

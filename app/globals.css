@@ -568,6 +568,47 @@ body {
   .insight-tab:active, .insight-close:active { transform: none; }
 }
 
+/* ─── 周公解梦（/jiemeng）────────────────────────────────────
+   处境标签和梦象链接：胶囊形、44px 高，和合盘页的快捷问题同一副样子。
+   选中的用强调色底，没选中的描边；悬停描边变色，按下缩一点。 */
+.jiemeng-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 10px 16px;
+  border: 1px solid var(--bdr-med); border-radius: var(--r-pill);
+  background: transparent; color: var(--tx-2);
+  font-family: inherit; font-size: 14px; line-height: 1.3; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+}
+.jiemeng-chip:hover:not(:disabled) { border-color: var(--ac-bdr); background: var(--ac-bg); color: var(--ac); }
+.jiemeng-chip:active:not(:disabled) { transform: scale(0.98); }
+.jiemeng-chip[aria-pressed="true"] { background: var(--ac-bg); border-color: var(--ac-bdr); color: var(--ac); font-weight: 500; }
+.jiemeng-chip:disabled { cursor: not-allowed; opacity: 0.5; }
+.jiemeng-chip:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .jiemeng-chip { transition: none; }
+  .jiemeng-chip:active { transform: none; }
+}
+
+/* 首页「周公解梦」区块里的输入框和按钮：颜色由那个区块上的自定义属性给（首页自成一套配色），
+   这里只管悬停、按下和键盘聚焦 */
+.home-dream-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.home-dream-button:active { transform: scale(0.98); }
+.home-dream-button:focus-visible,
+#home-dream:focus-visible { outline: 2px solid var(--dream-btn-bg); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .home-dream-button { transition: none; }
+  .home-dream-button:hover, .home-dream-button:active { transform: none; }
+}
+
+/* 解梦总览页的分类卡片：整张是链接，悬停抬起 2px、描边变色 */
+.jiemeng-cat:hover { border-color: var(--ac-bdr); transform: translateY(-2px); }
+.jiemeng-cat:active { transform: scale(0.99); }
+.jiemeng-cat:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .jiemeng-cat { transition: none; }
+  .jiemeng-cat:hover, .jiemeng-cat:active { transform: none; }
+}
+
 /* ─── 打印样式 ───────────────────────────────────────────── */
 @media print {
   .no-print { display: none !important; }
