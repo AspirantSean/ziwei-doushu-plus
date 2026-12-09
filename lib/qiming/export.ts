@@ -52,19 +52,21 @@ function dateText(d: string | undefined): string {
 }
 
 /**
- * 导出参数：收藏是全局的，每条自带候选数据、起名请求与（可能有的）解读。
- * explains 从历史记录里按名字查——解读正文存在历史记录上。
+ * 导出参数：收藏是全局的，每条自带候选数据、起名请求（来自「名字解读」页的没有）与（可能有的）解读。
+ * 解读正文从历史记录里按名字查——起名的存在起名历史上，解读页的在 interpretTexts 里（名字 → 正文）。
  */
 export interface ExportInput {
   favorites: FavoriteName[];
-  /** 历史记录，用来查解读正文 */
+  /** 起名的历史记录，用来查解读正文与那次的背景 */
   entries: NamingHistoryEntry[];
+  /** 「名字解读」页已生成的解读正文：名字 → 正文 */
+  interpretTexts?: Record<string, string>;
 }
 
 export function exportSheets(input: ExportInput): Sheet[] {
   const { favorites: favs, entries } = input;
   // 名字 → 解读正文（跨所有历史记录找）
-  const explains: Record<string, string> = {};
+  const explains: Record<string, string> = { ...(input.interpretTexts ?? {}) };
   for (const e of entries) for (const [name, text] of Object.entries(e.explains ?? {})) explains[name] ??= text;
 
   // 收藏可能来自不同次起名，所以每个名字自带它那次的条件，放在同一行后面
@@ -80,28 +82,30 @@ export function exportSheets(input: ExportInput): Sheet[] {
   for (const f of favs) {
     const c = f.candidate;
     const req = f.request;
+    // 来自「名字解读」页的收藏：不打分，也没有起名时的条件
+    const interpreted = !req;
     const zodiacJudgement = c.chars
       .map(ch => `${ch.char}：${ch.zodiac.map(z => `${z.zodiac}${VERDICT_NOTE[z.verdict] ?? z.verdict}`).join('、')}`)
-      .join('；') || '未填预产期';
+      .join('；') || '未提供出生信息';
     // 那次起名对应的上下文（生肖、父母关系、取意）从历史记录里找
     const entry = entries.find(e => e.id && e.result.candidates.some(x => x.fullName === c.fullName))
       ?? entries.find(e => e.explains?.[c.fullName] !== undefined);
     const ctx = entry?.result.context;
     main.push([
-      c.fullName, c.name, c.pinyin, TAG_LABEL[c.tag], stars(c.stars), { v: c.meaning, wrap: true },
+      c.fullName, c.name, c.pinyin, interpreted ? '名字解读' : TAG_LABEL[c.tag], interpreted ? '不打分' : stars(c.stars), { v: c.meaning, wrap: true },
       c.source ? `${c.source.collection}·${c.source.title}${c.source.author ? `·${c.source.author}` : ''}` : '无',
       c.source ? { v: c.source.text, wrap: true } : '',
       hoursCell(c), c.scores.bazi === null ? '未计' : c.scores.bazi,
-      c.scores.source, c.scores.phonetics, c.scores.zodiac, c.scores.bazi ?? '未计', c.scores.shape, c.scores.total,
+      c.scores.source, c.scores.phonetics, c.scores.zodiac, c.scores.bazi ?? '未计', c.scores.shape, interpreted ? '—' : c.scores.total,
       c.chars.map(ch => ch.wx).join(''), c.chars.map(ch => ch.kx).join('、'), c.chars.map(ch => ch.bs).join('、'),
       { v: zodiacJudgement, wrap: true }, { v: wugeCell(c), wrap: true },
       { v: c.notes.join('；') || '无', wrap: true },
       { v: explains[c.fullName]?.replace(/\*\*/g, '') ?? '（未生成）', wrap: true },
       new Date(f.savedAt).toLocaleString('zh-CN'),
-      req.dueStart || req.dueEnd ? `${dateText(req.dueStart)} ~ ${dateText(req.dueEnd)}` : '未填',
-      ctx?.zodiacs.join('、') || '—', ctx?.parents[0]?.zodiac || '—', ctx?.parents[1]?.zodiac || '—',
-      req.styles.join('、') || '不限', req.nameLength === 1 ? '单名' : '双名',
-      req.avoidChars || '无', req.generationChar || '无', req.useWuge ? '开启' : '关闭',
+      req && (req.dueStart || req.dueEnd) ? `${dateText(req.dueStart)} ~ ${dateText(req.dueEnd)}` : req ? '未填' : '—',
+      ctx?.zodiacs.join('、') || (c.chars[0]?.zodiac.map(z => z.zodiac).join('、')) || '—', ctx?.parents[0]?.zodiac || '—', ctx?.parents[1]?.zodiac || '—',
+      req ? (req.styles.join('、') || '不限') : '—', req ? (req.nameLength === 1 ? '单名' : '双名') : c.name.length === 1 ? '单名' : '双名',
+      req?.avoidChars || '无', req?.generationChar || '无', req?.useWuge ? '开启' : '关闭',
       { v: entry?.result.parentsNote || '—', wrap: true },
     ]);
     for (const ch of c.chars) {
@@ -123,6 +127,6 @@ export function exportSheets(input: ExportInput): Sheet[] {
 export function exportFilename(favs: FavoriteName[]): string {
   const d = new Date(favs[0]?.savedAt ?? Date.now());
   const pad = (n: number) => String(n).padStart(2, '0');
-  const surname = favs[0]?.request.surname ?? '';
+  const surname = favs[0]?.request?.surname ?? Array.from(favs[0]?.fullName ?? '')[0] ?? '';
   return `${surname}姓-收藏名字${favs.length}个-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.xlsx`;
 }

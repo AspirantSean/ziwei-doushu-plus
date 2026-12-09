@@ -28,7 +28,14 @@ interface BirthFormProps {
   onFormSave?: (data: BirthFormState) => void;
   /** 隐藏内部「立即起盘」按钮（合盘等场景由父级统一触发） */
   hideSubmit?: boolean;
+  /** 隐藏「姓名」输入框（名字在别处已经填了，比如「名字解读」页） */
+  hideName?: boolean;
+  /** 隐藏性别选择（只用出生日期和时间、不看性别的场景，比如按出生时间算八字） */
+  hideGender?: boolean;
 }
+
+/** 表单组件对外接口里，只读的那一部分 */
+export type { BirthFormProps };
 
 const SHICHEN_NAMES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
@@ -39,7 +46,7 @@ function isValidDate(y: number, m: number, d: number): boolean {
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
 
-export default function BirthForm({ onSubmit, loading, initialData, onFormSave, hideSubmit }: BirthFormProps) {
+export default function BirthForm({ onSubmit, loading, initialData, onFormSave, hideSubmit, hideName, hideGender }: BirthFormProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -108,7 +115,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         `${y}年${m}月${d}日`,
         form.city || (form.province ? form.province : ''),
         form.unknownTime ? '时辰不详' : `${SHICHEN_NAMES[branch]}时`,
-        form.gender === 'male' ? '男' : '女',
+        hideGender ? '' : form.gender === 'male' ? '男' : '女',
       ].filter(Boolean).join(' · ')
     : '';
 
@@ -215,19 +222,21 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       </div>
 
       {/* ── 姓名 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label htmlFor="bf-name" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>姓名（可选）</label>
-        <input
-          id="bf-name"
-          type="text"
-          placeholder="请输入姓名"
-          value={form.name}
-          onChange={e => setForm({ ...form, name: e.target.value })}
-          style={inputStyle}
-          onFocus={e => { e.target.style.borderColor = focusBorder; }}
-          onBlur={e => { e.target.style.borderColor = inputBorder; }}
-        />
-      </div>
+      {!hideName && (
+        <div style={{ marginBottom: '16px' }}>
+          <label htmlFor="bf-name" style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>姓名（可选）</label>
+          <input
+            id="bf-name"
+            type="text"
+            placeholder="请输入姓名"
+            value={form.name}
+            onChange={e => setForm({ ...form, name: e.target.value })}
+            style={inputStyle}
+            onFocus={e => { e.target.style.borderColor = focusBorder; }}
+            onBlur={e => { e.target.style.borderColor = inputBorder; }}
+          />
+        </div>
+      )}
 
       {/* ── 出生日期 ── */}
       <div style={{ marginBottom: '16px' }}>
@@ -406,38 +415,40 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       </div>
 
       {/* ── 性别 ── */}
-      <div style={{ marginBottom: '20px' }}>
-        <label style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>性别</label>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {(['male', 'female'] as const).map(g => {
-            const active = form.gender === g;
-            const isMale = g === 'male';
-            const accent = isMale ? maleAccent : femaleAccent;
-            return (
-              <motion.button
-                key={g}
-                type="button"
-                onClick={() => setForm({ ...form, gender: g })}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  flex: 1,
-                  padding: '11px',
-                  borderRadius: 'var(--r-md)',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  border: `1px solid ${active ? accent : inputBorder}`,
-                  background: active ? `color-mix(in srgb, ${accent} 12%, transparent)` : inputBg,
-                  color: active ? accent : 'var(--t-faint)',
-                  transition: 'all 0.2s',
-                  cursor: 'pointer',
-                }}
-              >
-                {isMale ? '♂ 男' : '♀ 女'}
-              </motion.button>
-            );
-          })}
+      {!hideGender && (
+        <div style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: labelClr, marginBottom: '6px', letterSpacing: '0.03em' }}>性别</label>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            {(['male', 'female'] as const).map(g => {
+              const active = form.gender === g;
+              const isMale = g === 'male';
+              const accent = isMale ? maleAccent : femaleAccent;
+              return (
+                <motion.button
+                  key={g}
+                  type="button"
+                  onClick={() => setForm({ ...form, gender: g })}
+                  whileTap={{ scale: 0.97 }}
+                  style={{
+                    flex: 1,
+                    padding: '11px',
+                    borderRadius: 'var(--r-md)',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    border: `1px solid ${active ? accent : inputBorder}`,
+                    background: active ? `color-mix(in srgb, ${accent} 12%, transparent)` : inputBg,
+                    color: active ? accent : 'var(--t-faint)',
+                    transition: 'all 0.2s',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isMale ? '♂ 男' : '♀ 女'}
+                </motion.button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── 确认信息 Summary Chip ── */}
       <AnimatePresence>

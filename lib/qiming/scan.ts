@@ -34,7 +34,7 @@ export function findSource(name: string): NameCandidate['source'] {
   return null;
 }
 
-function scoreShape(given: CharData[]): { score: number; notes: string[] } {
+export function scoreShape(given: CharData[]): { score: number; notes: string[] } {
   const notes: string[] = [];
   let score = 100;
   for (const d of given) {
@@ -54,7 +54,7 @@ function scoreShape(given: CharData[]): { score: number; notes: string[] } {
   return { score: Math.max(0, score), notes };
 }
 
-function zodiacScore(given: CharData[], zodiacs: Zodiac[]): { score: number; details: NameCharDetail['zodiac'][]; hardTaboo: NameCharDetail['zodiac'][number] | null } {
+export function zodiacScore(given: CharData[], zodiacs: Zodiac[]): { score: number; details: NameCharDetail['zodiac'][]; hardTaboo: NameCharDetail['zodiac'][number] | null } {
   const perChar = given.map(d => {
     const j = zodiacs.map(z => {
       const r = judgeChar(z, d.c, d.roots);

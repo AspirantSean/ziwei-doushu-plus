@@ -39,6 +39,7 @@ export default function PrivacyPage() {
           <li><strong>排盘</strong>：姓名（选填）、出生公历年月日、出生时间、性别、出生省市</li>
           <li><strong>合盘</strong>：两个人的上述信息</li>
           <li><strong>起名</strong>：父母双方的出生信息与姓名、姓氏、宝宝性别与预产期、避讳字、字辈、已有子女名字、风格偏好</li>
+          <li><strong>名字解读</strong>：你输入的名字，以及选填的出生日期、时间、出生地；从起名页点过去时会带上那边填好的父母出生信息</li>
           <li><strong>解梦</strong>：你写下的梦、选中的处境标签（如孕期、求职或备考）、之后的追问</li>
           <li><strong>可选</strong>：你自己的 DeepSeek 密钥（见第 5 节）</li>
         </ul>
@@ -67,7 +68,7 @@ export default function PrivacyPage() {
           <li><strong>排盘解读</strong>：整张命盘（由出生信息排出）与你的追问</li>
           <li><strong>合盘分析</strong>：两个人的命盘与你的追问</li>
           <li><strong>起名</strong>：父母双方的出生信息、据此排出的命盘摘要、姓氏与各项偏好</li>
-          <li><strong>名字解读</strong>：候选名字、寓意、以及起名时的条件</li>
+          <li><strong>名字解读</strong>：你输入的名字、选填的出生信息，以及从起名页带过去时带上的父母出生信息</li>
           <li><strong>周公解梦</strong>：你写下的梦、选中的处境、追问，以及词条库里对应梦象的古籍原文和白话（服务器从词条库取出后一并发出）</li>
         </ul>
         <p>数据受 DeepSeek 自身的隐私政策约束。我们只发送生成内容所需的最少字段，但如前所述<strong>不做匿名化</strong>。</p>

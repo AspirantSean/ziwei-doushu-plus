@@ -9,8 +9,10 @@ import SettingsPanel from '@/components/SettingsPanel';
 import { useNamingHistory, type NamingHistoryEntry } from '@/lib/qiming/history';
 import { namingRequestToParams, paramsToNamingRequest } from '@/lib/qiming/share';
 import { exportFilename, exportSheets } from '@/lib/qiming/export';
+import { readInterpretHistory, requestInterpret, savedTextFor } from '@/lib/qiming/interpret-client';
 import { buildXlsx, downloadBlob } from '@/lib/qiming/xlsx';
 import { postStream, jsonHeaders } from '@/lib/ai/stream-client';
+import { formToSearchParams } from '@/lib/ziwei/share';
 import type { NameCandidate, NamingRequest, NamingResult, NameTag } from '@/lib/qiming/types';
 
 /**
@@ -168,12 +170,31 @@ export default function QimingPage() {
     await postStream('/api/qiming/explain', { request, name: cand.name, meaning: cand.meaning, tag: cand.tag }, cb);
   }, []);
 
+  /** 「已经有想好的名字？直接解读」的链接：父母信息填好、预产期也填了的话一起带过去 */
+  const interpretHref = useMemo(() => {
+    const p = new URLSearchParams();
+    if (isFormReady(formA) && isFormReady(formB)) {
+      for (const [k, v] of formToSearchParams(formA!).entries()) p.set('f' + k, v);
+      for (const [k, v] of formToSearchParams(formB!).entries()) p.set('m' + k, v);
+      if (options.dueStart && options.dueEnd) {
+        p.set('bt', 'due');
+        p.set('ds', options.dueStart);
+        p.set('de', options.dueEnd);
+      }
+    }
+    const qs = p.toString();
+    return `/jiedu${qs ? `?${qs}` : ''}`;
+  }, [formA, formB, options]);
+  const interpretCarriesParents = isFormReady(formA) && isFormReady(formB);
+
   /** 把收藏的名字导出成 Excel（全局收藏，跨批次） */
   const exportFavorites = async () => {
     if (!history.favorites.length) return;
     setExporting(true);
     try {
-      const bytes = await buildXlsx(exportSheets({ favorites: history.favorites, entries: history.entries }));
+      // 「名字解读」页生成的正文也带上：名字 → 正文
+      const interpretTexts = Object.fromEntries(readInterpretHistory().filter(e => e.text).map(e => [e.fullName, e.text as string]));
+      const bytes = await buildXlsx(exportSheets({ favorites: history.favorites, entries: history.entries, interpretTexts }));
       downloadBlob(bytes, exportFilename(history.favorites));
     } catch (e) {
       console.error('[qiming export]', e);
@@ -280,6 +301,10 @@ export default function QimingPage() {
             点击即表示你知悉：父母双方的出生信息与姓名会发送给 DeepSeek 用于生成名字。
             <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--ac)' }}>隐私政策</a>
           </div>
+          <div style={{ fontSize: 13, color: 'var(--tx-3)', marginTop: 12, lineHeight: 1.6 }}>
+            已经有想好的名字？<a href={interpretHref} style={{ color: 'var(--ac)' }}>直接解读</a>
+            {interpretCarriesParents && (options.dueStart && options.dueEnd ? '（会带上这里填的父母信息和预产期）' : '（会带上这里填的父母信息）')}
+          </div>
         </div>
 
         {error && (
@@ -300,12 +325,19 @@ export default function QimingPage() {
                   key={f.fullName}
                   candidate={f.candidate}
                   favorite
-                  onToggleFavorite={() => history.toggleFavorite(f.candidate, f.request)}
-                  onExplain={(cand, cb) => explainName(f.request, cand, {
-                    onDelta: cb.onDelta,
-                    onDone: full => { cb.onDone(full); },
-                    onError: cb.onError,
-                  })}
+                  onToggleFavorite={() => history.toggleFavorite(f.candidate, f.request, f.interpret)}
+                  // 起名页的收藏走原来的解读接口；来自「名字解读」页的收藏走解读页的接口
+                  onExplain={f.request
+                    ? (cand, cb) => explainName(f.request!, cand, {
+                        onDelta: cb.onDelta,
+                        onDone: full => { cb.onDone(full); },
+                        onError: cb.onError,
+                      })
+                    : f.interpret
+                      ? (_cand, cb) => requestInterpret(f.interpret!, cb)
+                      : undefined}
+                  // 「名字解读」页存下的正文：有就直接展开，不再花额度
+                  savedExplain={f.interpret ? savedTextFor(f.interpret, readInterpretHistory()) : undefined}
                 />
               ))}
             </div>

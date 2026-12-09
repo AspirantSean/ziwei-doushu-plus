@@ -45,7 +45,9 @@ export function buildExplainMessages(ctx: NamingContext, c: NameCandidate): Chat
   }
 
   // 音律、字形、五格
-  facts.push(`【音律】得分 ${c.scores.phonetics}（满分 100；扣分原因：${c.notes.filter(n => /声|韵|调|多音/.test(n)).join('；') || '无'}）`);
+  const phNotes = c.notes.filter(n => /声|韵|调|多音/.test(n));
+  // 相邻两字同调会扣分却不写备注：扣了分就要说清是为什么
+  facts.push(`【音律】得分 ${c.scores.phonetics}（满分 100；扣分原因：${phNotes.length ? phNotes.join('；') : c.scores.phonetics < 100 ? '相邻两字声调相同，读来略平' : '无'}）`);
   facts.push(`【字形】得分 ${c.scores.shape}（${c.notes.filter(n => /画|结构|笔画/.test(n)).join('；') || '结构匀称'}）`);
   if (c.wuge) {
     const g = c.wuge;

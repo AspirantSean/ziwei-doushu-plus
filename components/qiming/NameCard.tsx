@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef, useEffect, type CSSProperties } from 'react';
 import type { NameCandidate, NameTag } from '@/lib/qiming/types';
+import AiContent from './AiContent';
 
 const TAG_LABEL: Record<NameTag, string> = { boy: '男孩名', girl: '女孩名', neutral: '男女通用' };
 const DIMENSION_LABEL: Record<string, string> = {
@@ -55,34 +56,6 @@ const actionBtn = (tone: string = 'var(--ac)', bg: string = 'transparent'): CSSP
 /** 小标签。文字是必填 prop，避免写出没有内容的标签 */
 function Pill({ text, tone, bg }: { text: string; tone?: string; bg?: string }) {
   return <span style={pillStyle(tone, bg)}>{text}</span>;
-}
-
-/** 与 InsightPanel 的 AiContent 一致：只认整行 **【标题】** 与行内 **加粗** */
-function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {text.split('\n').map((line, i) => {
-        const section = line.match(/^\*\*【(.+?)】\*\*$/);
-        if (section) {
-          return (
-            <div key={i} style={{ paddingTop: i === 0 ? 0 : 12, paddingBottom: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ac)', letterSpacing: '0.04em' }}>【{section[1]}】</span>
-            </div>
-          );
-        }
-        if (line.trim() === '') return <div key={i} style={{ height: 4 }} />;
-        const parts = line.split(/\*\*(.+?)\*\*/);
-        return (
-          <div key={i} style={{ fontSize: 15, lineHeight: 1.8, color: 'var(--tx-1)' }}>
-            {parts.map((part, j) => j % 2 === 0 ? part : <strong key={j} style={{ fontWeight: 600, color: 'var(--tx-0)' }}>{part}</strong>)}
-          </div>
-        );
-      })}
-      {streaming && (
-        <span style={{ display: 'inline-block', width: 7, height: 13, background: 'var(--ac)', opacity: 0.6, borderRadius: 2, animation: 'pulse 1s ease-in-out infinite', verticalAlign: 'middle', marginLeft: 2 }} />
-      )}
-    </div>
-  );
 }
 
 export default function NameCard({ candidate: c, favorite, onToggleFavorite, onExplain, savedExplain }: Props) {
@@ -152,11 +125,14 @@ export default function NameCard({ candidate: c, favorite, onToggleFavorite, onE
       </div>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ color: 'var(--ac)', fontSize: 14, letterSpacing: 2 }} aria-label={`${c.stars} 星`}>{'★'.repeat(c.stars)}{'☆'.repeat(5 - c.stars)}</span>
+        {/* 来自「名字解读」的收藏不打分（stars 为 0），不显示星级 */}
+        {c.stars > 0 && (
+          <span style={{ color: 'var(--ac)', fontSize: 14, letterSpacing: 2 }} aria-label={`${c.stars} 星`}>{'★'.repeat(c.stars)}{'☆'.repeat(5 - c.stars)}</span>
+        )}
         <Pill text={TAG_LABEL[c.tag]} />
       </div>
 
-      <div style={{ fontSize: 15, color: 'var(--tx-1)', lineHeight: 1.75 }}>{c.meaning}</div>
+      {c.meaning && <div style={{ fontSize: 15, color: 'var(--tx-1)', lineHeight: 1.75 }}>{c.meaning}</div>}
 
       {/* 最宜的出生时辰：按「日 × 时辰」逐个推算范围内的喜用神，反查这个名字最配哪个时辰 */}
       {c.bestHours && (

@@ -477,7 +477,9 @@ export default function HomePage() {
           style={{ background: `radial-gradient(ellipse, ${c.glowPurple} 0%, transparent 70%)` }} />
       </div>
 
-      {/* ── 顶部导航 ── nav 与 hero 同色（c.bgBase），无 blur 无 border，彻底无色差带 */}
+      {/* ── 顶部导航 ── nav 与 hero 同色（c.bgBase），无 blur 无 border，彻底无色差带。
+          次要入口（合盘 / 宝宝起名 / 解梦 / 名字解读）从 768 起才显示：768 以下只留主题开关、设置和「立即起盘」。
+          之前它们从 640 起显示，640–767 之间放不下，「立即起盘」有一半在屏幕外。 */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 gap-2"
         style={{
           background: c.navBg,
@@ -492,23 +494,30 @@ export default function HomePage() {
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/heming')}
-            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
+            className="hidden md:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             合盘
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/qiming')}
-            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
+            className="hidden md:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             宝宝起名
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/jiemeng')}
-            className="hidden sm:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
+            className="hidden md:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
             解梦
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+            onClick={() => router.push('/jiedu')}
+            className="hidden md:inline-block text-[14px] min-h-[44px] px-2.5 sm:px-4 py-1 rounded-full transition-all duration-300"
+            style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
+            名字解读
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
@@ -1148,6 +1157,18 @@ export default function HomePage() {
                 textDecoration: 'none',
               }}>
               ✦ 宝宝起名 →
+            </motion.a>
+            <motion.a
+              href="/jiedu"
+              whileHover={{ scale: 1.02 }}
+              className="text-[13px] tracking-[0.2em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              style={{
+                color: c.goldSolid,
+                border: `1px solid ${c.goldLine}`,
+                background: 'transparent',
+                textDecoration: 'none',
+              }}>
+              ✦ 名字解读 →
             </motion.a>
             <motion.a
               href="/jiemeng"

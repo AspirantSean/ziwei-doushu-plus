@@ -9,6 +9,7 @@
 | `chars.generated.ts` | 字库：康熙笔画、简体笔画、五行、部首、字形结构、释义取自 [shunshi-kangxi-core](https://www.npmjs.com/package/shunshi-kangxi-core)@0.1.1；字根取自 shunshi-naming-core；读音取自 [pinyin-pro](https://www.npmjs.com/package/pinyin-pro) | MIT；《康熙字典》原文为公版 |
 | `wuge-tables.generated.ts` | 81 数理、三才 125 组的吉凶，取自 shunshi-naming-core@0.1.0 | MIT |
 | `corpus.generated.ts` | 诗词语料：[chinese-poetry](https://github.com/chinese-poetry/chinese-poetry)（诗经、楚辞、全唐诗、宋词、论语、蒙学·千家诗）与 [leoxmrsh007/daodejing](https://github.com/leoxmrsh007/daodejing)（道德经） | 两个仓库均为 MIT；诗文本身为公版 |
+| `trad-simp.generated.ts` | 繁 → 简对照表（2538 组），取自 shunshi-kangxi-core@0.1.1 的字表；「名字解读」用它把繁体输入先转成简体。由 `scripts/qiming/build-trad-simp.ts` 生成 | MIT |
 
 ## 口径
 

@@ -58,9 +58,10 @@ function palaceBrief(chart: ZiweiChart, name: string): string {
   return `${name}（${STEMS[p.stem]}${BRANCHES[p.branch]}）：${p.isEmpty ? '空宫，借对宫主星；' : ''}${stars}`;
 }
 
-function parentsChartText(req: NamingRequest): string {
+/** 父母命盘里命宫、福德宫、子女宫的简要文字，供 AI 取意。排不出盘的跳过，不影响主流程 */
+export function parentsChartText(forms: ReadonlyArray<readonly [label: string, form: BirthFormState]>): string {
   const parts: string[] = [];
-  for (const [label, form] of [['爸爸', req.father], ['妈妈', req.mother]] as const) {
+  for (const [label, form] of forms) {
     try {
       const chart = generateChart(formToBirthInfo(form));
       parts.push(`${label}：五行局${chart.wuxingJuName}；${palaceBrief(chart, '命宫')}；${palaceBrief(chart, '福德宫')}；${palaceBrief(chart, '子女宫')}`);
@@ -170,7 +171,7 @@ export function buildContext(req: NamingRequest): NamingContext {
     zodiacs,
     bazi,
     parents,
-    parentsChartText: parentsChartText(req),
+    parentsChartText: parentsChartText([['爸爸', req.father], ['妈妈', req.mother]]),
     avoidChars,
     avoidPinyin,
     corpusLines: pickCorpusLines(styles, seed),

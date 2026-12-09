@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/chart`, priority: 0.95, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/heming`, priority: 0.7, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/qiming`, priority: 0.7, changeFrequency: 'weekly', lastModified: lastmod },
+    { url: `${BASE_URL}/jiedu`, priority: 0.7, changeFrequency: 'weekly', lastModified: jiemengMod },
     { url: `${BASE_URL}/jiemeng`, priority: 0.8, changeFrequency: 'weekly', lastModified: jiemengMod },
     { url: `${BASE_URL}/library`, priority: 0.85, changeFrequency: 'weekly', lastModified: lastmod },
     { url: `${BASE_URL}/knowledge`, priority: 0.9, changeFrequency: 'weekly', lastModified: lastmod },
