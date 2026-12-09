@@ -667,6 +667,24 @@ npm test            # 排盘引擎回归（768 盘 × 紫微铁律、夏令时�
 
 每次 push 与 PR 都会在 GitHub Actions 上跑同一套（见 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)）。
 
+### 部署到服务器（Docker + nginx）
+
+服务器上装好 Docker 和 Compose，把仓库拉下来，在仓库目录里：
+
+```bash
+cp .env.example .env.local      # 把 DeepSeek 密钥填进去；想加一道门再加一行 INVITE_CODE=你的口令
+docker compose up -d --build    # 以后更新代码：git pull，再跑这一条
+```
+
+起来的是两个容器：应用，和挡在它前面的 nginx。访客从 80 / 443 端口进来，由 nginx 转给应用。
+
+- **证书自己放。** 把 `fullchain.pem`（证书，带完整证书链）和 `privkey.pem`（私钥）放进 `certs/`，再执行 `docker compose restart nginx`。放好之前站点走 http，放好后自动切到 https，http 跳转过去。详见 [`certs/README.md`](./certs/README.md)。
+- **证书加载不了时站点不会打不开**，nginx 会退回只用 http，原因写在 `docker compose logs nginx` 里。
+- **应用自己的 3001 端口**仍然开着，方便调试。nginx 跑通以后，建议在云控制台的安全组里把 3001 关掉，只留 80 和 443。
+- **多人使用时每个人的数据是分开的**，靠各自的浏览器隔离，没有账号：排盘、起名、解读的记录和自带的密钥都存在各人自己的浏览器里。服务器上只有两样：有人主动用「找回码」上传过的备份，和每日额度的计数。
+- **用户数据**（额度和找回码）在 `data/ziwei.db`，备份就是复制这个文件。
+- 国内服务器拉不动 Docker Hub 时，先配好镜像源再部署；nginx 用的是 `nginx:1.28-alpine`。
+
 > **关于 AI 功能与 API Key。**排盘、命盘展示、合盘起盘都在浏览器里用本仓库的引擎完成，**不需要任何 API Key**。AI 解读（`/api/interpret`）、合盘 AI 分析（`/api/heming`）、宝宝起名（`/api/qiming`）、名字解读（`/api/qiming/interpret/stream`）和周公解梦（`/api/jiemeng`）走服务端接口，需要在 `.env.local` 里配置 `DEEPSEEK_API_KEY`（见 `.env.example`）；没配置时这五处会提示未配置。
 
 ### AI 功能：命盘解读、合盘分析、宝宝起名、名字解读、周公解梦

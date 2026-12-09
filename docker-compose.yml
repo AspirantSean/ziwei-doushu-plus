@@ -22,3 +22,20 @@ services:
     volumes:
       - ./data:/app/data
     restart: unless-stopped
+
+  # 对外入口：http（80）和 https（443）都从这里进，再转给上面的应用。
+  # 证书放在 ./certs/（见 certs/README.md）：有证书就自动启用 https，没有就只用 http，站点照样能访问。
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: ziwei-nginx
+    depends_on:
+      - ziwei-doushu
+    ports:
+      - "80:80"
+      - "443:443"
+    # 启动前先跑自己的脚本：看有没有证书，再交给 nginx
+    command: ["sh", "/etc/nginx/ziwei/entrypoint.sh"]
+    volumes:
+      - ./nginx:/etc/nginx/ziwei:ro
+      - ./certs:/etc/nginx/certs:ro
+    restart: unless-stopped

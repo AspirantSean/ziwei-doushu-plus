@@ -24,3 +24,7 @@ pnpm-workspace.yaml
 
 # 设计检查技能的本地状态（发牌记录、无头浏览器配置），不入库
 .taste-skill/
+
+# 证书与私钥放在 certs/ 下，只保留说明文件
+certs/*
+!certs/README.md

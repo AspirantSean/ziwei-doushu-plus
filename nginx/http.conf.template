@@ -1,0 +1,29 @@
+# 紫微命盘 · nginx 配置 · http（80 端口）
+#
+# 这是模板。容器启动时由 entrypoint.sh 渲染，只替换两个占位符：
+#   ${LISTEN_V6}   服务器支持 IPv6 时是「listen [::]:80 default_server;」，不支持时是空的
+#   ${REDIRECT}    证书目录里有证书时是「跳转到 https」，没有时是空的（请求直接转给应用）
+
+# Docker 自带的域名服务。应用容器每次重建地址都会变，按请求时的解析结果转发，
+# 才不会在更新应用之后还指向旧地址（那样会一直报 502）。
+# 整个 nginx 只能写一次，所以写在这里（文件顶层），不要写进 server 里。
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+server {
+    listen 80 default_server;
+    ${LISTEN_V6}
+    server_name _;
+
+    # 你要是用 certbot / acme.sh 自己申请证书（http 验证），把验证文件放到 certs/acme/ 下，
+    # 就能通过这个路径被访问到。用不着可以不管它。
+    location ^~ /.well-known/acme-challenge/ {
+        root /etc/nginx/certs/acme;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        ${REDIRECT}
+        include /etc/nginx/ziwei/proxy.conf;
+    }
+}

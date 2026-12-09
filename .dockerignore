@@ -16,6 +16,9 @@ Dockerfile
 .dockerignore
 docker-compose.yml
 docker-compose.yaml
+# nginx 配置与证书：证书和私钥绝不能打进镜像
+nginx
+certs
 
 # 与运行时/构建无关的大目录（docs 无 .ts/.tsx；research 已在 tsconfig 中 exclude）
 docs

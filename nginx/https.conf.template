@@ -1,0 +1,29 @@
+# 紫微命盘 · nginx 配置 · https（443 端口）
+#
+# 证书目录里有证书时，entrypoint.sh 才会启用这个文件。只替换 ${LISTEN_V6_SSL}。
+# 域名解析器写在 http.conf.template 里，这里不用再写。
+
+server {
+    listen 443 ssl default_server;
+    ${LISTEN_V6_SSL}
+    http2 on;
+    server_name _;
+
+    # 就是 certs/ 目录里的这两个文件
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    location / {
+        include /etc/nginx/ziwei/proxy.conf;
+    }
+}
