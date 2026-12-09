@@ -7,7 +7,8 @@ export default function AiContent({ text, streaming }: { text: string; streaming
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {text.split('\n').map((line, i) => {
-        const section = line.match(/^\*\*【(.+?)】\*\*$/);
+        // 小节标题：整行的 **【标题】**。模型偶尔会漏掉方括号，只写成整行的 **标题**（短、不带标点）——也算标题
+        const section = line.match(/^\*\*【(.+?)】\*\*$/) ?? line.match(/^\*\*([^*【】，。；：、！？…]{1,12})\*\*$/);
         if (section) {
           return (
             <div key={i} style={{ paddingTop: i === 0 ? 0 : 12, paddingBottom: 4 }}>

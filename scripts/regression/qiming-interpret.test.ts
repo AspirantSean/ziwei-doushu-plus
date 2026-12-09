@@ -74,9 +74,14 @@ const parents = () => ({
 
   const msgs = buildInterpretMessages(r);
   assert.equal(msgs.length, 2);
-  assert.ok(msgs[0].content.includes('【一句话总评】') && msgs[0].content.includes('【逐字取意】'));
-  assert.ok(msgs[0].content.includes('事实里没有对应内容就不要写'), '条件小节由事实决定');
+  assert.ok(msgs[0].content.includes('**【一句话总评】**') && msgs[0].content.includes('**【逐字取意】**'));
   assert.ok(!msgs[1].content.includes('【八字喜用神】'), '没有出生信息就不给八字事实');
+  // 该写哪几节由程序直接告诉模型。只填名字：四个小节，另外三个明确说「不写」
+  // （曾经出过的问题：让模型自己判断，它会把不该写的小节写成「未提供，不展开」的占位段落）
+  const want = (m: { content: string }) => m.content.match(/【本次要写的小节】([^\n]+)/)?.[1] ?? '';
+  const skip = (m: { content: string }) => m.content.match(/【本次不写的小节】([^\n（]+)/)?.[1] ?? '';
+  assert.equal(want(msgs[1]), '一句话总评、逐字取意、出处讲解、音与形');
+  assert.equal(skip(msgs[1]), '生肖与字根、八字喜用神、与家庭的联系');
   console.log('name only ok');
 }
 
@@ -161,6 +166,12 @@ const parents = () => ({
   assert.equal(unknown.baziExact, null);
   assert.equal(unknown.bazi?.slots, 12, '时辰不详：这一天十二个时辰都算');
   assert.ok(buildInterpretMessages(unknown)[1].content.includes('出生时辰不详'));
+  // 填了出生信息：多出生肖与八字两节（时辰已知、晚子时、时辰不详都一样）
+  const sec = (x: { content: string }) => x.content.match(/【本次要写的小节】([^\n]+)/)?.[1] ?? '';
+  const six = '一句话总评、逐字取意、出处讲解、音与形、生肖与字根、八字喜用神';
+  assert.equal(sec(buildInterpretMessages(known)[1]), six);
+  assert.equal(sec(buildInterpretMessages(late)[1]), six);
+  assert.equal(sec(buildInterpretMessages(unknown)[1]), six);
   console.log('born person bazi ok');
 }
 
@@ -173,11 +184,20 @@ const parents = () => ({
   const msgs = buildInterpretMessages(r);
   assert.ok(msgs[1].content.includes('【与家庭的联系】') || msgs[0].content.includes('【与家庭的联系】'));
   assert.ok(msgs[1].content.includes('【爸爸】') && msgs[1].content.includes('【父母命盘'));
+  assert.equal(
+    (msgs[1].content.match(/【本次要写的小节】([^\n]+)/)?.[1] ?? ''),
+    '一句话总评、逐字取意、出处讲解、音与形、生肖与字根、八字喜用神、与家庭的联系',
+    '有父母信息才有「与家庭的联系」',
+  );
 
-  // 带来的父母信息不完整：不报错，说明没使用
+  // 带来的父母信息不完整：不报错，说明没使用；父母没用上就不写「与家庭的联系」，只剩四个小节
   const partial = analyzeName({ name: '张子安', parents: { father: { ...EMPTY_FORM, year: '1990' } } });
   assert.equal(partial.parents.length, 0);
   assert.ok(partial.notes.some(n => /爸爸出生日期不完整/.test(n)));
+  assert.equal(
+    buildInterpretMessages(partial)[1].content.match(/【本次要写的小节】([^\n]+)/)?.[1],
+    '一句话总评、逐字取意、出处讲解、音与形',
+  );
   console.log('parents ok');
 }
 
