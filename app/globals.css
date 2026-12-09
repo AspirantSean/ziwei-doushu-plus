@@ -545,6 +545,29 @@ body {
   .chart-topbar { padding: 0 8px; gap: 6px; }
 }
 
+/* ─── 命盘解读面板（/chart）─────────────────────────────────
+   主题标签和「收起」按钮沿用全站按钮体系的手感：悬停上一步、按下缩一点、键盘聚焦有描边。
+   44px 的点按高度；减弱动效时不做位移。 */
+.insight-tab:hover:not([aria-pressed="true"]) { background: var(--ac-bg); }
+.insight-tab:active { transform: scale(0.98); }
+.insight-tab:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+
+.insight-close {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px;
+  border: none; border-radius: 9999px; background: transparent;
+  color: var(--t-text2); font-size: 16px; line-height: 1; cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.insight-close:hover { background: var(--ac-bg); color: var(--t-text); }
+.insight-close:active { transform: scale(0.94); }
+.insight-close:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .insight-tab, .insight-close { transition: none; }
+  .insight-tab:active, .insight-close:active { transform: none; }
+}
+
 /* ─── 打印样式 ───────────────────────────────────────────── */
 @media print {
   .no-print { display: none !important; }

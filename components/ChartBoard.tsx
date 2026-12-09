@@ -10,7 +10,8 @@ import TimeNav, { type TimeView, getYearStemIndex, buildSiHuaOverlay } from './T
 interface ChartBoardProps {
   chart: ZiweiChart;
   onStarSelect?: (star: Star, palace: Palace) => void;
-  onPalaceSelect?: (palace: Palace) => void;
+  /** 点宫位时带上该宫；再点一次取消选中时带 null（解读面板据此收起宫位解读） */
+  onPalaceSelect?: (palace: Palace | null) => void;
   onSiHuaClick?: (starName: string, siHua: string, view: TimeView) => void;
 }
 
@@ -88,10 +89,12 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const handlePalaceClick = (branch: number) => {
     const isDeselecting = selectedBranch === branch;
     setSelectedBranch(prev => prev === branch ? null : branch);
-    if (!isDeselecting) {
-      const palace = palaceMap[branch];
-      if (palace) onPalaceSelect?.(palace);
+    if (isDeselecting) {
+      onPalaceSelect?.(null);
+      return;
     }
+    const palace = palaceMap[branch];
+    if (palace) onPalaceSelect?.(palace);
   };
 
   // 三方四正
