@@ -8,6 +8,7 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { useTheme } from '@/components/ThemeProvider';
+import { resetStorageOwner, skey, storageOwner } from '@/lib/storage';
 
 const CODE_KEY = 'ziwei_sync_code';
 const KEY_KEY = 'ziwei_user_api_key';
@@ -16,7 +17,8 @@ const KEY_KEY = 'ziwei_user_api_key';
 function collectLocalData(): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of ['ziwei_qiming_history', 'ziwei_qiming_favorites', 'ziwei_history']) {
-    const v = localStorage.getItem(k);
+    // 备份文件里用不带后缀的名字，取回时再放进当前这个人的格子
+    const v = localStorage.getItem(skey(k));
     if (v) out[k] = v;
   }
   return out;
@@ -27,7 +29,7 @@ function restoreLocalData(data: Record<string, unknown>): number {
   let n = 0;
   for (const [k, v] of Object.entries(data)) {
     if (typeof v !== 'string') continue;
-    try { localStorage.setItem(k, v); n++; } catch { /* 存不下 */ }
+    try { localStorage.setItem(skey(k), v); n++; } catch { /* 存不下 */ }
   }
   return n;
 }
@@ -42,11 +44,16 @@ export default function SettingsPanel() {
   const [showKey, setShowKey] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  /** 当前登录的邀请码（门卫没启用时为空）。记录都按它分开存 */
+  const [owner, setOwner] = useState('');
 
   useEffect(() => {
+    // 换过邀请码后再打开面板，要按新的那个人重新读，所以先丢掉缓存的邀请码
+    resetStorageOwner();
     try {
-      setCode(localStorage.getItem(CODE_KEY));
-      setApiKey(localStorage.getItem(KEY_KEY) ?? '');
+      setCode(localStorage.getItem(skey(CODE_KEY)));
+      setApiKey(localStorage.getItem(skey(KEY_KEY)) ?? '');
+      setOwner(storageOwner());
     } catch { /* ignore */ }
   }, [open]);
 
@@ -63,7 +70,7 @@ export default function SettingsPanel() {
       });
       const j = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
       if (!res.ok || !j?.code) throw new Error(j?.error || `HTTP ${res.status}`);
-      localStorage.setItem(CODE_KEY, j.code);
+      localStorage.setItem(skey(CODE_KEY), j.code);
       setCode(j.code);
       flash('ok', `已上传，找回码 ${j.code}。请记下来，丢了无法找回。`);
     } catch (e) {
@@ -81,7 +88,7 @@ export default function SettingsPanel() {
       const j = (await res.json().catch(() => null)) as { data?: Record<string, unknown>; error?: string } | null;
       if (!res.ok || !j?.data) throw new Error(j?.error || `HTTP ${res.status}`);
       const n = restoreLocalData(j.data);
-      localStorage.setItem(CODE_KEY, c);
+      localStorage.setItem(skey(CODE_KEY), c);
       setCode(c);
       setCodeInput('');
       flash('ok', `已取回（写入 ${n} 项）。刷新页面即可看到。`);
@@ -109,7 +116,7 @@ export default function SettingsPanel() {
         const j = JSON.parse(String(reader.result)) as { data?: Record<string, unknown>; code?: string };
         if (!j.data || typeof j.data !== 'object') throw new Error('不是有效的备份文件');
         const n = restoreLocalData(j.data);
-        if (j.code) { localStorage.setItem(CODE_KEY, j.code); setCode(j.code); }
+        if (j.code) { localStorage.setItem(skey(CODE_KEY), j.code); setCode(j.code); }
         flash('ok', `已导入（写入 ${n} 项）。刷新页面即可看到。`);
       } catch (e) {
         flash('err', e instanceof Error ? e.message : '导入失败');
@@ -120,7 +127,7 @@ export default function SettingsPanel() {
 
   const saveKey = () => {
     const k = apiKey.trim();
-    if (k) localStorage.setItem(KEY_KEY, k); else localStorage.removeItem(KEY_KEY);
+    if (k) localStorage.setItem(skey(KEY_KEY), k); else localStorage.removeItem(skey(KEY_KEY));
     flash('ok', k ? '已保存密钥，之后的 AI 请求优先使用它' : '已清除密钥，使用站点提供的额度');
   };
 
@@ -168,6 +175,14 @@ export default function SettingsPanel() {
             </div>
 
             {/* 消息 */}
+            {owner && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13, color: 'var(--tx-3)', marginBottom: 12 }}>
+                <span>
+                  你的邀请码 <code style={{ fontSize: 15, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--ac)' }}>{owner}</code>
+                </span>
+                <a href="/invite?switch=1" style={{ color: 'var(--ac)' }}>更换邀请码</a>
+              </div>
+            )}
             {msg && (
               <div
                 role={msg.kind === 'err' ? 'alert' : 'status'}
@@ -186,6 +201,7 @@ export default function SettingsPanel() {
             <div style={label}>云同步 · 找回码</div>
             <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--tx-2)', margin: '0 0 10px' }}>
               把命盘、起名记录、收藏上传到服务器，换设备时凭 8 位找回码取回。<strong style={{ color: 'var(--tx-0)' }}>找回码丢了就无法找回</strong>，请记在安全的地方，或用下面的导出备份兜底。
+              {owner && '备份跟着邀请码走：换设备时先用同一个邀请码登录，再输入找回码。'}
             </p>
             {code && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>

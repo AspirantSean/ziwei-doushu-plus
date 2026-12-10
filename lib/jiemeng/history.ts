@@ -5,9 +5,11 @@
  * （设置面板打包时按固定的几个键名取，见 components/SettingsPanel.tsx，这里不加进去）。
  * 记录带着格式版本号：以后字段变了，读不出旧格式就当空的，不报错。
  */
+import { skey } from '@/lib/storage';
 import { SITUATION_LABEL, type SituationKey } from './types';
 
-const STORAGE_KEY = 'ziwei_jiemeng_history';
+// 记录按邀请码分开存（lib/storage.ts）
+const key = () => skey('ziwei_jiemeng_history');
 const VERSION = 1;
 export const MAX_RECORDS = 20;
 
@@ -41,7 +43,7 @@ function isRecord(value: unknown): value is DreamRecord {
 
 function read(): DreamRecord[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Stored | null;
+    const parsed = JSON.parse(localStorage.getItem(key()) ?? 'null') as Stored | null;
     if (!parsed || parsed.v !== VERSION || !Array.isArray(parsed.items)) return [];
     return parsed.items
       .filter(isRecord)
@@ -58,7 +60,7 @@ function read(): DreamRecord[] {
 
 function write(items: DreamRecord[]): DreamRecord[] {
   const next = items.slice(0, MAX_RECORDS);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: VERSION, items: next } satisfies Stored)); } catch { /* 存不下就算了 */ }
+  try { localStorage.setItem(key(), JSON.stringify({ v: VERSION, items: next } satisfies Stored)); } catch { /* 存不下就算了 */ }
   return next;
 }
 
@@ -78,5 +80,5 @@ export function removeRecord(id: string): DreamRecord[] {
 }
 
 export function clearHistory(): void {
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* 忽略 */ }
+  try { localStorage.removeItem(key()); } catch { /* 忽略 */ }
 }

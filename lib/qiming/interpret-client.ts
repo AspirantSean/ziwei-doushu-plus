@@ -5,9 +5,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BirthFormState } from '@/components/BirthForm';
 import { jsonHeaders, postStream } from '@/lib/ai/stream-client';
+import { skey } from '@/lib/storage';
 import { formToSearchParams, searchParamsToForm } from '@/lib/ziwei/share';
 import type { InterpretBirth, InterpretHistoryEntry, InterpretInput, InterpretParents, InterpretResult } from './interpret-types';
 
+/** 记录按邀请码分开存：实际键名是 skey(skey(INTERPRET_HISTORY_KEY))，见 lib/storage.ts */
 export const INTERPRET_HISTORY_KEY = 'ziwei_name_interpret_history';
 export const MAX_INTERPRET_HISTORY = 30;
 
@@ -88,7 +90,7 @@ export function inputKey(input: InterpretInput): string {
 
 export function readInterpretHistory(): InterpretHistoryEntry[] {
   try {
-    const raw = localStorage.getItem(INTERPRET_HISTORY_KEY);
+    const raw = localStorage.getItem(skey(INTERPRET_HISTORY_KEY));
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list : [];
   } catch {

@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import type { BirthFormState } from '@/components/BirthForm';
+import { skey } from '@/lib/storage';
 
-const STORAGE_KEY = 'ziwei_history';
+// 记录按邀请码分开存（lib/storage.ts）
+const key = () => skey('ziwei_history');
 const MAX_ENTRIES = 10;
 
 export interface HistoryEntry {
@@ -16,7 +18,7 @@ export function useHistory() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(key());
       if (raw) setHistory(JSON.parse(raw));
     } catch { /* localStorage 不可用时静默失败 */ }
   }, []);
@@ -47,7 +49,7 @@ export function useHistory() {
           e.form.clockMinute === form.clockMinute)
       );
       const updated = [entry, ...deduped].slice(0, MAX_ENTRIES);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem(key(), JSON.stringify(updated)); } catch {}
       return updated;
     });
   }, []);
@@ -55,7 +57,7 @@ export function useHistory() {
   const remove = useCallback((id: string) => {
     setHistory(prev => {
       const updated = prev.filter(e => e.id !== id);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem(key(), JSON.stringify(updated)); } catch {}
       return updated;
     });
   }, []);

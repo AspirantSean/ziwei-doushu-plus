@@ -9,8 +9,9 @@
  * Docker 里挂一个卷到 ./data 就能持久化；备份就是复制这个文件。
  *
  * 表结构（版本化迁移，见 migrate）：
- *   records   用户数据：命盘/起名记录/收藏/解读，按 找回码 索引
+ *   records   用户数据：命盘/起名记录/收藏/解读，按 找回码 索引，按邀请码归属（owner）
  *   usage     用量：按 用户键 + 日期 计数，用于免费额度（起名 / 解读 / 解梦各算各的）
+ *   invites   邀请码：每人一个（lib/server/invites.ts）
  */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -51,12 +52,28 @@ function migrate(d: DatabaseSync): void {
     `);
     d.exec('PRAGMA user_version = 1');
   }
+  if (version < 2) {
+    d.exec(`
+      CREATE TABLE IF NOT EXISTS invites (
+        code         TEXT PRIMARY KEY,            -- 邀请码
+        name         TEXT NOT NULL DEFAULT '',     -- 备注：给谁的
+        disabled     INTEGER NOT NULL DEFAULT 0,   -- 1 = 已停用，立即进不来
+        created_at   INTEGER NOT NULL,
+        last_used_at INTEGER                        -- 最近一次通过门卫
+      );
+    `);
+    // 旧记录没有归属；升级后谁第一个凭找回码来取，就归谁（见 app/api/sync）
+    const cols = (d.prepare('PRAGMA table_info(records)').all() as { name: string }[]).map(c => c.name);
+    if (!cols.includes('owner')) d.exec("ALTER TABLE records ADD COLUMN owner TEXT NOT NULL DEFAULT ''");
+    d.exec('PRAGMA user_version = 2');
+  }
 }
 
 // ─── 通用查询 ──────────────────────────────────────────────
 
-export function run(sql: string, ...params: unknown[]): void {
-  open().prepare(sql).run(...params);
+/** 执行一条写操作，返回受影响的行数 */
+export function run(sql: string, ...params: unknown[]): number {
+  return Number(open().prepare(sql).run(...params).changes);
 }
 
 export function get<T extends Row = Row>(sql: string, ...params: unknown[]): T | null {
@@ -74,6 +91,7 @@ export interface RecordRow extends Row {
   data: string;
   created_at: number;
   updated_at: number;
+  owner: string;
 }
 
 /** 生成一个 8 位找回码：去掉容易混淆的 0/O、1/I/L */
@@ -84,13 +102,13 @@ export function generateCode(): string {
   return s;
 }
 
-/** 新建一条记录，返回找回码。冲突时重试（8 位、32 字符表，碰撞概率极低） */
-export function createRecord(data: unknown): string {
+/** 新建一条记录，返回找回码。冲突时重试（8 位、32 字符表，碰撞概率极低）。owner 是这条记录属于哪个邀请码 */
+export function createRecord(data: unknown, owner = ''): string {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateCode();
     const now = Date.now();
     try {
-      run('INSERT INTO records (code, data, created_at, updated_at) VALUES (?, ?, ?, ?)', code, JSON.stringify(data), now, now);
+      run('INSERT INTO records (code, data, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?)', code, JSON.stringify(data), now, now, owner);
       return code;
     } catch {
       // 主键冲突，换一个码再试
@@ -99,11 +117,13 @@ export function createRecord(data: unknown): string {
   throw new Error('生成找回码失败');
 }
 
-export function getRecord<T = unknown>(code: string): { data: T; updatedAt: number } | null {
-  const row = get<RecordRow>('SELECT data, updated_at FROM records WHERE code = ?', code.trim().toUpperCase());
+export interface StoredRecord<T = unknown> { data: T; updatedAt: number; owner: string }
+
+export function getRecord<T = unknown>(code: string): StoredRecord<T> | null {
+  const row = get<RecordRow>('SELECT data, updated_at, owner FROM records WHERE code = ?', code.trim().toUpperCase());
   if (!row) return null;
   try {
-    return { data: JSON.parse(row.data) as T, updatedAt: row.updated_at };
+    return { data: JSON.parse(row.data) as T, updatedAt: row.updated_at, owner: row.owner ?? '' };
   } catch {
     return null;
   }
@@ -112,6 +132,11 @@ export function getRecord<T = unknown>(code: string): { data: T; updatedAt: numb
 export function updateRecord(code: string, data: unknown): boolean {
   const r = open().prepare('UPDATE records SET data = ?, updated_at = ? WHERE code = ?').run(JSON.stringify(data), Date.now(), code.trim().toUpperCase());
   return Number(r.changes) > 0;
+}
+
+/** 把一条还没有归属的旧记录认领给某个邀请码 */
+export function claimRecord(code: string, owner: string): void {
+  run('UPDATE records SET owner = ? WHERE code = ? AND owner = ?', owner, code.trim().toUpperCase(), '');
 }
 
 // ─── 用量（免费额度）──────────────────────────────────────

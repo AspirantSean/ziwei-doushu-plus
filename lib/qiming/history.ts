@@ -4,12 +4,14 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { InterpretInput } from './interpret-types';
+import { skey } from '@/lib/storage';
 import type { NameCandidate, NamingHistoryEntry, NamingRequest, NamingResult } from './types';
 
 export type { NamingHistoryEntry };
 
-const STORAGE_KEY = 'ziwei_qiming_history';
-const FAV_KEY = 'ziwei_qiming_favorites';
+// 记录和收藏按邀请码分开存（lib/storage.ts）
+const key = () => skey('ziwei_qiming_history');
+const favKey = () => skey('ziwei_qiming_favorites');
 const MAX_ENTRIES = 10;
 const MAX_FAVORITES = 60;
 
@@ -30,7 +32,7 @@ export interface FavoriteName {
 
 function readFavorites(): FavoriteName[] {
   try {
-    const raw = localStorage.getItem(FAV_KEY);
+    const raw = localStorage.getItem(favKey());
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list : [];
   } catch { return []; }
@@ -38,7 +40,7 @@ function readFavorites(): FavoriteName[] {
 
 function readAll(): NamingHistoryEntry[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key());
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list : [];
   } catch {
@@ -57,12 +59,12 @@ export function useNamingHistory() {
 
   const persist = useCallback((next: NamingHistoryEntry[]) => {
     setEntries(next);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* 存不下就算了 */ }
+    try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* 存不下就算了 */ }
   }, []);
 
   const persistFav = useCallback((next: FavoriteName[]) => {
     setFavorites(next);
-    try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch { /* 存不下就算了 */ }
+    try { localStorage.setItem(favKey(), JSON.stringify(next)); } catch { /* 存不下就算了 */ }
   }, []);
 
   const save = useCallback((request: NamingRequest, result: NamingResult): string => {

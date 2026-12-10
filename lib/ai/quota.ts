@@ -3,8 +3,9 @@
  * 解梦另立一个额度：词条页对所有访客开放，引来的人不一定排过盘，
  * AI 的成本要单独封顶，排盘用户也不至于被解梦用光解读次数。
  *
- * 用户键 = 浏览器 ID（x-user-id 请求头，前端生成一个随机 UUID 存 localStorage）。
- * 不按 IP：朋友的手机和电脑 IP 会变，按 IP 会误伤。没有浏览器 ID 时退化为 IP。
+ * 用户键 = 邀请码（x-invite 请求头，由门卫 proxy.ts 校验后写入，客户端伪造的会被去掉）。
+ * 一人一个码，所以清浏览器数据、换设备都换不来新的额度。
+ * 没有邀请码时（门卫没启用的本地开发、直接调用接口的测试）退化为浏览器 ID，再退化为 IP。
  * 用量存 SQLite（lib/server/db），服务重启不丢。
  */
 import { getUsage, incrementUsage } from '@/lib/server/db';
@@ -20,6 +21,8 @@ export interface QuotaState {
 }
 
 export function userKeyFrom(req: Request): string {
+  const invite = req.headers.get('x-invite');
+  if (invite && /^[A-Z0-9]{6,12}$/.test(invite)) return `i:${invite}`;
   const id = req.headers.get('x-user-id');
   if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return `u:${id}`;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'local';

@@ -5,6 +5,7 @@
  * 这个函数把那种情况识别出来、收集原因，通过 onError 交给调用方显示成错误卡片——
  * 而不是当成 AI 回复显示，也不是把原因丢掉只说一句「失败」。
  */
+import { skey } from '@/lib/storage';
 
 export interface StreamCallbacks {
   /** 收到一段增量正文 */
@@ -31,7 +32,7 @@ function parseLine(line: string): string | null {
 
 /** 用户自带的密钥（存在浏览器里），随请求带上；服务端优先用它 */
 export function userApiKey(): string | null {
-  try { return localStorage.getItem('ziwei_user_api_key'); } catch { return null; }
+  try { return localStorage.getItem(skey('ziwei_user_api_key')); } catch { return null; }
 }
 
 /** 浏览器 ID：随机 UUID，存 localStorage。用于每日免费额度计数（不按 IP，IP 会变） */

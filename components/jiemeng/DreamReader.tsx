@@ -10,6 +10,7 @@
  * 用来在认出的梦象旁边直接显示传统释义。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { skey } from '@/lib/storage';
 import { postStream } from '@/lib/ai/stream-client';
 import { MATCH_INDEX, entryUrl, matchDream, searchEntries } from '@/lib/jiemeng/match';
 import { MAX_DREAM_CHARS, MAX_ENTRIES, MAX_SITUATIONS } from '@/lib/jiemeng/limits';
@@ -137,10 +138,10 @@ export default function DreamReader() {
       .catch(() => { /* 取不到就不显示释义，流程照常 */ });
 
     try {
-      const draft = sessionStorage.getItem(DRAFT_KEY);
+      const draft = sessionStorage.getItem(skey(DRAFT_KEY));
       if (draft) {
         setDream(draft.slice(0, MAX_DREAM_CHARS));
-        sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(skey(DRAFT_KEY));
       }
     } catch { /* 会话存储不可用 */ }
 

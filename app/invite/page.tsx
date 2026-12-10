@@ -19,9 +19,18 @@ function Form() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') || '/';
+  const bad = params.get('bad') === '1';
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(bad ? '这个邀请码无效，或者已经被停用。' : null);
   const [checking, setChecking] = useState(false);
+  const [empty, setEmpty] = useState(false);
+
+  // 站点一个邀请码都还没生成时，提醒去找管理员（只问有没有，不涉及任何码）
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/invite/status').then(r => r.json()).then((j: { hasInvites?: boolean }) => { if (alive && j.hasInvites === false) setEmpty(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // 网址带了 invite 但不对时，中间件会把它去掉再跳过来；这里只处理手动输入
   const submit = (e: React.FormEvent) => {
@@ -42,7 +51,12 @@ function Form() {
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div style={{ fontSize: 26, color: 'var(--ac)', opacity: 0.7 }}>✦</div>
           <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: '0.15em', color: 'var(--tx-0)', margin: '8px 0 6px' }}>请输入邀请码</h1>
-          <p style={{ fontSize: 14, color: 'var(--tx-3)', lineHeight: 1.7, margin: 0 }}>本站需要邀请码才能访问。邀请码由站点管理员提供。</p>
+          <p style={{ fontSize: 14, color: 'var(--tx-3)', lineHeight: 1.7, margin: 0 }}>本站需要邀请码才能访问。邀请码由站点管理员提供，一人一个。</p>
+          {empty && (
+            <p role="status" style={{ fontSize: 13, color: 'var(--tx-2)', lineHeight: 1.7, margin: '10px 0 0', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--bdr)', background: 'var(--bg-1)' }}>
+              站点还没有生成任何邀请码。管理员请先打开 <a href="/admin" style={{ color: 'var(--ac)' }}>管理页</a> 生成。
+            </p>
+          )}
         </div>
         <input
           value={code}
@@ -65,7 +79,7 @@ function Form() {
           {checking ? '验证中…' : '进入'}
         </button>
         <p style={{ fontSize: 13, color: 'var(--tx-3)', textAlign: 'center', marginTop: 14, marginBottom: 0 }}>
-          首次输入后一年内不用再输。
+          首次输入后一年内不用再输。换一个人用这台设备时，在「设置」里点「更换邀请码」。
         </p>
       </form>
     </main>

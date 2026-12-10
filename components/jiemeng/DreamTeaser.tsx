@@ -1,4 +1,5 @@
 'use client';
+import { skey } from '@/lib/storage';
 /**
  * 首页「周公解梦」区块里的输入框和按钮。
  * 输入的梦放进会话存储再跳到解梦页——不放进网址，网址会留在浏览器历史和访问日志里。
@@ -15,7 +16,7 @@ export default function DreamTeaser() {
   const go = (): void => {
     const draft = text.trim();
     if (draft) {
-      try { sessionStorage.setItem(DRAFT_KEY, draft.slice(0, 500)); } catch { /* 会话存储不可用就只跳转 */ }
+      try { sessionStorage.setItem(skey(DRAFT_KEY), draft.slice(0, 500)); } catch { /* 会话存储不可用就只跳转 */ }
     }
     router.push('/jiemeng');
   };
